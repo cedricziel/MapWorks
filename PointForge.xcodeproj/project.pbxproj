@@ -48,14 +48,14 @@
 			path = PointForge;
 			sourceTree = "<group>";
 		};
-		E1372D202E094F8600484454 /* MapWorksTests */ = {
+		E1372D202E094F8600484454 /* PointForgeTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = MapWorksTests;
+			path = PointForgeTests;
 			sourceTree = "<group>";
 		};
-		E1372D2A2E094F8600484454 /* MapWorksUITests */ = {
+		E1372D2A2E094F8600484454 /* PointForgeUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = MapWorksUITests;
+			path = PointForgeUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -89,8 +89,8 @@
 			isa = PBXGroup;
 			children = (
 				E1372D0E2E094F8400484454 /* PointForge */,
-				E1372D202E094F8600484454 /* MapWorksTests */,
-				E1372D2A2E094F8600484454 /* MapWorksUITests */,
+				E1372D202E094F8600484454 /* PointForgeTests */,
+				E1372D2A2E094F8600484454 /* PointForgeUITests */,
 				E1372D0D2E094F8400484454 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -144,7 +144,7 @@
 				E1372D1F2E094F8600484454 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				E1372D202E094F8600484454 /* MapWorksTests */,
+				E1372D202E094F8600484454 /* PointForgeTests */,
 			);
 			name = PointForgeTests;
 			packageProductDependencies = (
@@ -167,7 +167,7 @@
 				E1372D292E094F8600484454 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				E1372D2A2E094F8600484454 /* MapWorksUITests */,
+				E1372D2A2E094F8600484454 /* PointForgeUITests */,
 			);
 			name = PointForgeUITests;
 			packageProductDependencies = (
@@ -308,7 +308,7 @@
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = MapWorks/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = MapWorks;
+				INFOPLIST_KEY_CFBundleDisplayName = "PointForge\n";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSCameraUsageDescription = "MapWorks wants to record photos to POIs";
 				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "MapWorks needs your location to track your position and help with field work";
@@ -328,7 +328,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 0.0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.cedricziel.MapWorks;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -370,7 +370,7 @@
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = MapWorks/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = MapWorks;
+				INFOPLIST_KEY_CFBundleDisplayName = "PointForge\n";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSCameraUsageDescription = "MapWorks wants to record photos to POIs";
 				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "MapWorks needs your location to track your position and help with field work";
@@ -390,7 +390,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 0.0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.cedricziel.MapWorks;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
