@@ -287,6 +287,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_ENTITLEMENTS = MapWorks/MapWorks.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -307,7 +308,9 @@
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = MapWorks/Info.plist;
-				INFOPLIST_KEY_NSCameraUsageDescription = "";
+				INFOPLIST_KEY_CFBundleDisplayName = MapWorks;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_NSCameraUsageDescription = "MapWorks wants to record photos to POIs";
 				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "MapWorks needs your location to track your position and help with field work";
 				INFOPLIST_KEY_NSLocationAlwaysUsageDescription = "MapWorks needs your location to track your position during field work";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "MapWorks needs your location to help you add POIs at your current position";
@@ -346,6 +349,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_ENTITLEMENTS = MapWorks/MapWorks.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -366,7 +370,9 @@
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = MapWorks/Info.plist;
-				INFOPLIST_KEY_NSCameraUsageDescription = "";
+				INFOPLIST_KEY_CFBundleDisplayName = MapWorks;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_NSCameraUsageDescription = "MapWorks wants to record photos to POIs";
 				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "MapWorks needs your location to track your position and help with field work";
 				INFOPLIST_KEY_NSLocationAlwaysUsageDescription = "MapWorks needs your location to track your position during field work";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "MapWorks needs your location to help you add POIs at your current position";
