@@ -64,6 +64,12 @@ struct MapView: View {
     @State private var mapType: MKMapType = .standard
     @State private var showingMapTypeMenu = false
     @State private var hasInitializedMapCenter = false
+    @State private var showingQuickPOIOptions = false
+    @State private var quickPOICoordinate: CLLocationCoordinate2D?
+    @State private var showingQuickPOISheet = false
+    @State private var shouldCapturePhoto = false
+    @State private var selectedMapPOI: POI?
+    @State private var showingPOIPopup = false
     
     var body: some View {
         ZStack {
@@ -74,12 +80,22 @@ struct MapView: View {
                 annotationItems: project.pois) { poi in
                 MapAnnotation(coordinate: poi.coordinate) {
                     POIMapAnnotation(poi: poi, isSelected: selectedPOI?.id == poi.id)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                         .onTapGesture {
-                            selectedPOI = poi
+                            selectedMapPOI = poi
+                            showingPOIPopup = true
                         }
                 }
             }
             .mapStyle(mapStyleForMapType(mapType))
+            #if os(macOS)
+            .contextMenu(ContextMenu(menuItems: {
+                Button("Add POI Here") {
+                    showMapContextMenu()
+                }
+            }))
+            #endif
             .onAppear {
                 // Request location permission only once
                 if !hasRequestedLocation {
@@ -122,8 +138,61 @@ struct MapView: View {
             // Control buttons overlay
             VStack {
                 HStack {
+                    // Quick POI button (left side)
+                    VStack {
+                        Button(action: {
+                            handleQuickPOITap()
+                        }) {
+                            Image(systemName: "plus.circle.fill")
+                                .font(.system(size: 20))
+                                .foregroundStyle(.white)
+                                .frame(width: 44, height: 44)
+                                .background(Color.green)
+                                .clipShape(Circle())
+                                .shadow(radius: 4)
+                        }
+                        .buttonStyle(.plain)
+                        .help("Add POI at current location")
+                        
+                        Spacer()
+                    }
+                    .padding(.leading)
+                    
                     Spacer()
+                    
+                    // Map controls (right side)
                     VStack(spacing: 8) {
+                        // Zoom controls
+                        VStack(spacing: 4) {
+                            Button(action: {
+                                zoomIn()
+                            }) {
+                                Image(systemName: "plus")
+                                    .font(.system(size: 16, weight: .medium))
+                                    .foregroundStyle(.white)
+                                    .frame(width: 44, height: 32)
+                                    .background(Color.black.opacity(0.7))
+                                    .clipShape(UnevenRoundedRectangle(topLeadingRadius: 8, topTrailingRadius: 8))
+                                    .shadow(radius: 4)
+                            }
+                            .buttonStyle(.plain)
+                            .help("Zoom in")
+                            
+                            Button(action: {
+                                zoomOut()
+                            }) {
+                                Image(systemName: "minus")
+                                    .font(.system(size: 16, weight: .medium))
+                                    .foregroundStyle(.white)
+                                    .frame(width: 44, height: 32)
+                                    .background(Color.black.opacity(0.7))
+                                    .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 8, bottomTrailingRadius: 8))
+                                    .shadow(radius: 4)
+                            }
+                            .buttonStyle(.plain)
+                            .help("Zoom out")
+                        }
+                        
                         // Map type selection button
                         Button(action: {
                             showingMapTypeMenu.toggle()
@@ -165,9 +234,28 @@ struct MapView: View {
                         }
                         .buttonStyle(.plain)
                     }
-                    .padding()
+                    .padding(.trailing)
                 }
                 Spacer()
+            }
+            
+            // POI Popup Overlay
+            if showingPOIPopup, let poi = selectedMapPOI {
+                Color.black.opacity(0.3)
+                    .ignoresSafeArea()
+                    .onTapGesture {
+                        showingPOIPopup = false
+                        selectedMapPOI = nil
+                    }
+                
+                POIPopupView(poi: poi) {
+                    showingPOIPopup = false
+                    selectedMapPOI = nil
+                } onViewDetails: {
+                    showingPOIPopup = false
+                    selectedPOI = poi
+                    selectedMapPOI = nil
+                }
             }
         }
         .alert("Location Access Required", isPresented: $showingLocationAlert) {
@@ -185,6 +273,33 @@ struct MapView: View {
             }
         } message: {
             Text("Please enable location services in Settings to see your current location on the map.")
+        }
+        .confirmationDialog("Add POI", isPresented: $showingQuickPOIOptions, titleVisibility: .visible) {
+            Button("Take Photo") {
+                shouldCapturePhoto = true
+                showingQuickPOISheet = true
+            }
+            Button("Add POI") {
+                shouldCapturePhoto = false
+                showingQuickPOISheet = true
+            }
+            Button("Cancel", role: .cancel) {
+                quickPOICoordinate = nil
+            }
+        } message: {
+            Text("Would you like to capture a photo or add a regular POI at this location?")
+        }
+        .sheet(isPresented: $showingQuickPOISheet) {
+            if let coordinate = quickPOICoordinate {
+                QuickAddPOIView(
+                    project: project,
+                    coordinate: coordinate,
+                    shouldCapturePhoto: shouldCapturePhoto
+                ) {
+                    quickPOICoordinate = nil
+                    shouldCapturePhoto = false
+                }
+            }
         }
     }
     
@@ -218,6 +333,142 @@ struct MapView: View {
             locationManager.centerMapOnUserLocation()
         }
     }
+    
+    private func handleQuickPOITap() {
+        // Use current user location if available, otherwise use map center
+        if let userLocation = locationManager.userLocation {
+            quickPOICoordinate = userLocation
+        } else {
+            quickPOICoordinate = locationManager.region.center
+        }
+        showingQuickPOIOptions = true
+    }
+    
+    private func showMapContextMenu() {
+        // For macOS right-click, use map center as the POI location
+        quickPOICoordinate = locationManager.region.center
+        showingQuickPOIOptions = true
+    }
+    
+    private func zoomIn() {
+        let currentSpan = locationManager.region.span
+        let newSpan = MKCoordinateSpan(
+            latitudeDelta: max(currentSpan.latitudeDelta * 0.5, 0.0001),
+            longitudeDelta: max(currentSpan.longitudeDelta * 0.5, 0.0001)
+        )
+        locationManager.region = MKCoordinateRegion(
+            center: locationManager.region.center,
+            span: newSpan
+        )
+    }
+    
+    private func zoomOut() {
+        let currentSpan = locationManager.region.span
+        let newSpan = MKCoordinateSpan(
+            latitudeDelta: min(currentSpan.latitudeDelta * 2.0, 180.0),
+            longitudeDelta: min(currentSpan.longitudeDelta * 2.0, 180.0)
+        )
+        locationManager.region = MKCoordinateRegion(
+            center: locationManager.region.center,
+            span: newSpan
+        )
+    }
+}
+
+struct POIPopupView: View {
+    let poi: POI
+    let onDismiss: () -> Void
+    let onViewDetails: () -> Void
+    
+    var body: some View {
+        VStack(spacing: 0) {
+            Spacer()
+            
+            VStack(alignment: .leading, spacing: 12) {
+                // Header with title and dismiss button
+                HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(poi.title)
+                            .font(.headline)
+                            .foregroundStyle(.primary)
+                        
+                        Text(poi.category)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 2)
+                            .background(Color.secondary.opacity(0.2))
+                            .clipShape(Capsule())
+                    }
+                    
+                    Spacer()
+                    
+                    Button(action: onDismiss) {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.title2)
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                }
+                
+                // Description
+                if !poi.poiDescription.isEmpty {
+                    Text(poi.poiDescription)
+                        .font(.body)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(3)
+                }
+                
+                // Location info
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Location")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .textCase(.uppercase)
+                    
+                    HStack {
+                        Text("Lat: \(poi.latitude, format: .number.precision(.fractionLength(4)))")
+                        Text("Long: \(poi.longitude, format: .number.precision(.fractionLength(4)))")
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                }
+                
+                // Annotations count
+                if !poi.annotations.isEmpty {
+                    HStack {
+                        Image(systemName: "note.text")
+                            .foregroundStyle(.secondary)
+                        Text("\(poi.annotations.count) annotation\(poi.annotations.count == 1 ? "" : "s")")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                
+                // Action buttons
+                HStack(spacing: 12) {
+                    Button("View Details") {
+                        onViewDetails()
+                    }
+                    .buttonStyle(.borderedProminent)
+                    
+                    Spacer()
+                    
+                    Button("Dismiss") {
+                        onDismiss()
+                    }
+                    .buttonStyle(.bordered)
+                }
+            }
+            .padding(16)
+            .background(.regularMaterial)
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .shadow(radius: 8)
+            .padding(.horizontal, 20)
+            .padding(.bottom, 100) // Space from bottom
+        }
+        .animation(.easeInOut(duration: 0.3), value: poi.id)
+    }
 }
 
 struct POIMapAnnotation: View {
@@ -226,16 +477,24 @@ struct POIMapAnnotation: View {
     
     var body: some View {
         VStack(spacing: 0) {
-            Image(systemName: "mappin.circle.fill")
-                .font(.title)
-                .foregroundStyle(isSelected ? .blue : .red)
+            ZStack {
+                Circle()
+                    .fill(Color.white)
+                    .frame(width: 26, height: 26)
+                    .shadow(radius: 2)
+                
+                Image(systemName: "mappin.circle.fill")
+                    .font(.title2)
+                    .foregroundStyle(isSelected ? .blue : .red)
+            }
             
             Image(systemName: "arrowtriangle.down.fill")
                 .font(.caption)
                 .foregroundStyle(isSelected ? .blue : .red)
                 .offset(x: 0, y: -5)
         }
-        .scaleEffect(isSelected ? 1.2 : 1.0)
+        .scaleEffect(isSelected ? 1.3 : 1.0)
+        .zIndex(isSelected ? 2000 : 1000)
         .animation(.easeInOut(duration: 0.2), value: isSelected)
     }
 }
@@ -391,6 +650,205 @@ struct ProjectSettingsView: View {
         }
     }
 }
+
+struct QuickAddPOIView: View {
+    let project: Project
+    let coordinate: CLLocationCoordinate2D
+    let shouldCapturePhoto: Bool
+    let onDismiss: () -> Void
+    
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
+    
+    @State private var title = ""
+    @State private var description = ""
+    @State private var category = "General"
+    #if os(iOS)
+    @State private var capturedImage: UIImage?
+    #else
+    @State private var capturedImage: NSImage?
+    #endif
+    @State private var showingCamera = false
+    @State private var showingImagePicker = false
+    #if os(iOS)
+    @State private var imageSource: UIImagePickerController.SourceType = .camera
+    #endif
+    
+    let categories = ["General", "Infrastructure", "Hazard", "Point of Interest", "Work Site", "Equipment", "Other"]
+    
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("POI Details") {
+                    TextField("Title", text: $title)
+                    TextField("Description", text: $description, axis: .vertical)
+                        .lineLimit(2...4)
+                    
+                    Picker("Category", selection: $category) {
+                        ForEach(categories, id: \.self) { cat in
+                            Text(cat).tag(cat)
+                        }
+                    }
+                }
+                
+                Section("Location") {
+                    LabeledContent("Latitude", value: String(format: "%.6f", coordinate.latitude))
+                    LabeledContent("Longitude", value: String(format: "%.6f", coordinate.longitude))
+                }
+                
+                #if os(iOS)
+                if shouldCapturePhoto {
+                    Section("Photo") {
+                        if let image = capturedImage {
+                            Image(uiImage: image)
+                                .resizable()
+                                .aspectRatio(contentMode: .fit)
+                                .frame(maxHeight: 200)
+                                .cornerRadius(8)
+                        }
+                        
+                        HStack {
+                            Button("Take Photo") {
+                                imageSource = .camera
+                                showingImagePicker = true
+                            }
+                            .disabled(!UIImagePickerController.isSourceTypeAvailable(.camera))
+                            
+                            Button("Choose from Library") {
+                                imageSource = .photoLibrary
+                                showingImagePicker = true
+                            }
+                        }
+                    }
+                }
+                #else
+                if shouldCapturePhoto {
+                    Section("Photo") {
+                        if let image = capturedImage {
+                            Image(nsImage: image)
+                                .resizable()
+                                .aspectRatio(contentMode: .fit)
+                                .frame(maxHeight: 200)
+                                .cornerRadius(8)
+                        }
+                        
+                        Button("Choose Photo") {
+                            // macOS photo picker implementation would go here
+                            print("macOS photo picker not implemented yet")
+                        }
+                    }
+                }
+                #endif
+            }
+            .navigationTitle("Quick Add POI")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") {
+                        onDismiss()
+                        dismiss()
+                    }
+                }
+                
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Add") {
+                        addQuickPOI()
+                    }
+                    .disabled(title.isEmpty)
+                }
+            }
+            #if os(iOS)
+            .sheet(isPresented: $showingImagePicker) {
+                ImagePicker(sourceType: imageSource) { image in
+                    capturedImage = image
+                }
+            }
+            .onAppear {
+                if shouldCapturePhoto && UIImagePickerController.isSourceTypeAvailable(.camera) {
+                    // Auto-launch camera if photo capture was requested
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                        imageSource = .camera
+                        showingImagePicker = true
+                    }
+                }
+            }
+            #endif
+        }
+    }
+    
+    private func addQuickPOI() {
+        let poi = POI(
+            title: title,
+            description: description,
+            latitude: coordinate.latitude,
+            longitude: coordinate.longitude,
+            category: category
+        )
+        
+        poi.project = project
+        
+        // Save image if captured
+        if capturedImage != nil {
+            // In a real implementation, you'd save the image to the file system
+            // and store the path in the POI model
+            print("Image captured for POI: \(title)")
+        }
+        
+        modelContext.insert(poi)
+        project.updatedAt = Date()
+        
+        do {
+            try modelContext.save()
+            onDismiss()
+            dismiss()
+        } catch {
+            print("Failed to save quick POI: \(error)")
+        }
+    }
+}
+
+#if os(iOS)
+struct ImagePicker: UIViewControllerRepresentable {
+    let sourceType: UIImagePickerController.SourceType
+    let onImagePicked: (UIImage) -> Void
+    
+    @Environment(\.dismiss) private var dismiss
+    
+    func makeUIViewController(context: Context) -> UIImagePickerController {
+        let picker = UIImagePickerController()
+        picker.sourceType = sourceType
+        picker.delegate = context.coordinator
+        return picker
+    }
+    
+    func updateUIViewController(_ uiViewController: UIImagePickerController, context: Context) {}
+    
+    func makeCoordinator() -> Coordinator {
+        Coordinator(self)
+    }
+    
+    class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+        let parent: ImagePicker
+        
+        init(_ parent: ImagePicker) {
+            self.parent = parent
+        }
+        
+        func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey : Any]) {
+            if let image = info[.originalImage] as? UIImage {
+                parent.onImagePicked(image)
+            }
+            parent.dismiss()
+        }
+        
+        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
+            parent.dismiss()
+        }
+    }
+}
+#endif
 
 #Preview {
     NavigationStack {
