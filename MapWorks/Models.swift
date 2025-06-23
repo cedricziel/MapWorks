@@ -29,6 +29,9 @@ final class Project {
     @Relationship(deleteRule: .cascade, inverse: \POI.project)
     var pois: [POI]
     
+    @Relationship(deleteRule: .cascade, inverse: \Photo.project)
+    var photos: [Photo]
+    
     @Relationship(inverse: \MapSource.projects)
     var mapSources: [MapSource]
     
@@ -48,6 +51,7 @@ final class Project {
         self.lastMapSpanLongitudeDelta = nil
         self.lastMapType = nil
         self.pois = []
+        self.photos = []
         self.mapSources = []
         self.groups = []
     }
@@ -96,10 +100,13 @@ final class POI {
     var updatedAt: Date
     var createdBy: String
     
-    // Photo storage
-    var imagePath: String?
-    var thumbnailPath: String?
-    var hasPhoto: Bool = false
+    // Photo relationships
+    @Relationship(deleteRule: .nullify, inverse: \Photo.pois)
+    var photos: [Photo] = []
+    
+    var hasPhoto: Bool {
+        !photos.isEmpty
+    }
     
     var project: Project?
     
@@ -116,14 +123,45 @@ final class POI {
         self.createdAt = Date()
         self.updatedAt = Date()
         self.createdBy = "Current User"
-        self.imagePath = nil
-        self.thumbnailPath = nil
-        self.hasPhoto = false
+        self.photos = []
         self.annotations = []
     }
     
     var coordinate: CLLocationCoordinate2D {
         CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
+    }
+}
+
+@Model
+final class Photo {
+    var id: UUID
+    var title: String
+    var photoDescription: String
+    var createdAt: Date
+    var updatedAt: Date
+    var createdBy: String
+    var location: String?
+    var tags: [String] = []
+    
+    // Image data (CloudKit compatible)
+    @Attribute(.externalStorage) var imageData: Data
+    var thumbnailData: Data
+    
+    // Relationships
+    var project: Project?
+    var pois: [POI] = []
+    
+    init(title: String = "", description: String = "", imageData: Data, thumbnailData: Data) {
+        self.id = UUID()
+        self.title = title
+        self.photoDescription = description
+        self.createdAt = Date()
+        self.updatedAt = Date()
+        self.createdBy = "Current User"
+        self.imageData = imageData
+        self.thumbnailData = thumbnailData
+        self.tags = []
+        self.pois = []
     }
 }
 

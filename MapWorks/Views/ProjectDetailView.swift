@@ -172,6 +172,12 @@ struct MapView: View {
         .onChange(of: mapType) { _, newMapType in
             saveMapStateDebounced(region: locationManager.region, mapType: newMapType)
         }
+        .onChange(of: project.id) { _, _ in
+            // Reset state and reload when project changes
+            hasLoadedSavedState = false
+            hasInitializedMapCenter = false
+            loadSavedMapState()
+        }
         .onDisappear {
             locationManager.stopUpdatingLocation()
         }
@@ -466,7 +472,30 @@ struct MapView: View {
             }
         }
     }
+    
 }
+
+// MARK: - Utility Functions
+
+#if os(iOS)
+private func createThumbnail(from image: UIImage, size: CGSize) -> UIImage {
+    let renderer = UIGraphicsImageRenderer(size: size)
+    return renderer.image { _ in
+        image.draw(in: CGRect(origin: .zero, size: size))
+    }
+}
+#else
+private func createThumbnail(from image: NSImage, size: CGSize) -> NSImage {
+    let thumbnail = NSImage(size: size)
+    thumbnail.lockFocus()
+    image.draw(in: NSRect(origin: .zero, size: size),
+              from: NSRect(origin: .zero, size: image.size),
+              operation: .sourceOver,
+              fraction: 1.0)
+    thumbnail.unlockFocus()
+    return thumbnail
+}
+#endif
 
 struct POIPopupView: View {
     let poi: POI
@@ -506,23 +535,35 @@ struct POIPopupView: View {
                 
                 // Photo thumbnail
                 if poi.hasPhoto {
-                    #if os(iOS)
-                    if let thumbnail = ImageManager.shared.loadThumbnail(from: poi.thumbnailPath) {
-                        Image(uiImage: thumbnail)
-                            .resizable()
-                            .aspectRatio(contentMode: .fit)
-                            .frame(maxHeight: 80)
-                            .cornerRadius(8)
+                    HStack {
+                        if let firstPhoto = poi.photos.first {
+                            #if os(iOS)
+                            if let thumbnail = UIImage(data: firstPhoto.thumbnailData) {
+                                Image(uiImage: thumbnail)
+                                    .resizable()
+                                    .aspectRatio(contentMode: .fill)
+                                    .frame(width: 60, height: 60)
+                                    .clipped()
+                                    .cornerRadius(8)
+                            }
+                            #else
+                            if let thumbnail = NSImage(data: firstPhoto.thumbnailData) {
+                                Image(nsImage: thumbnail)
+                                    .resizable()
+                                    .aspectRatio(contentMode: .fill)
+                                    .frame(width: 60, height: 60)
+                                    .clipped()
+                                    .cornerRadius(8)
+                            }
+                            #endif
+                        }
+                        
+                        if poi.photos.count > 1 {
+                            Text("+\(poi.photos.count - 1)")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
                     }
-                    #else
-                    if let thumbnail = ImageManager.shared.loadThumbnail(from: poi.thumbnailPath) {
-                        Image(nsImage: thumbnail)
-                            .resizable()
-                            .aspectRatio(contentMode: .fit)
-                            .frame(maxHeight: 80)
-                            .cornerRadius(8)
-                    }
-                    #endif
                 }
                 
                 // Description
@@ -934,10 +975,50 @@ struct QuickAddPOIView: View {
         
         // Save image if captured
         if let image = capturedImage {
-            let result = ImageManager.shared.saveImage(image, for: poi.id)
-            poi.imagePath = result.imagePath
-            poi.thumbnailPath = result.thumbnailPath
-            poi.hasPhoto = result.imagePath != nil
+            print("QuickAddPOIView: Image captured, creating Photo for POI \(poi.id)")
+            #if os(iOS)
+            if let imageData = image.jpegData(compressionQuality: 0.8) {
+                // Create thumbnail
+                let thumbnail = createThumbnail(from: image, size: CGSize(width: 150, height: 150))
+                if let thumbnailData = thumbnail.jpegData(compressionQuality: 0.7) {
+                    let photo = Photo(
+                        title: "Photo for \(poi.title)",
+                        description: "Quick capture at \(poi.title)",
+                        imageData: imageData,
+                        thumbnailData: thumbnailData
+                    )
+                    photo.project = project
+                    photo.pois.append(poi)
+                    poi.photos.append(photo)
+                    modelContext.insert(photo)
+                    print("QuickAddPOIView: Successfully created Photo - Total photos: \(poi.photos.count)")
+                }
+            }
+            #else
+            if let tiffData = image.tiffRepresentation,
+               let bitmapRep = NSBitmapImageRep(data: tiffData),
+               let imageData = bitmapRep.representation(using: NSBitmapImageRep.FileType.jpeg, properties: [NSBitmapImageRep.PropertyKey.compressionFactor: 0.8]) {
+                // Create thumbnail
+                let thumbnail = createThumbnail(from: image, size: CGSize(width: 150, height: 150))
+                if let thumbnailTiff = thumbnail.tiffRepresentation,
+                   let thumbnailBitmapRep = NSBitmapImageRep(data: thumbnailTiff),
+                   let thumbnailData = thumbnailBitmapRep.representation(using: NSBitmapImageRep.FileType.jpeg, properties: [NSBitmapImageRep.PropertyKey.compressionFactor: 0.7]) {
+                    let photo = Photo(
+                        title: "Photo for \(poi.title)",
+                        description: "Quick capture at \(poi.title)",
+                        imageData: imageData,
+                        thumbnailData: thumbnailData
+                    )
+                    photo.project = project
+                    photo.pois.append(poi)
+                    poi.photos.append(photo)
+                    modelContext.insert(photo)
+                    print("QuickAddPOIView: Successfully created Photo - Total photos: \(poi.photos.count)")
+                }
+            }
+            #endif
+        } else {
+            print("QuickAddPOIView: No image captured")
         }
         
         modelContext.insert(poi)

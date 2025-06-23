@@ -8,6 +8,10 @@
 import SwiftUI
 import SwiftData
 import MapKit
+#if os(macOS)
+import AppKit
+import UniformTypeIdentifiers
+#endif
 
 struct POIDetailView: View {
     @Bindable var poi: POI
@@ -23,27 +27,35 @@ struct POIDetailView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    // Photo (if available)
+                    // Photos (if available)
                     if poi.hasPhoto {
-                        #if os(iOS)
-                        if let image = ImageManager.shared.loadImage(from: poi.imagePath) {
-                            Image(uiImage: image)
-                                .resizable()
-                                .aspectRatio(contentMode: .fit)
-                                .frame(maxHeight: 300)
-                                .cornerRadius(12)
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Photos (\(poi.photos.count))")
+                                .font(.headline)
                                 .padding(.horizontal)
+                            
+                            if let firstPhoto = poi.photos.first {
+                                #if os(iOS)
+                                if let image = UIImage(data: firstPhoto.imageData) {
+                                    Image(uiImage: image)
+                                        .resizable()
+                                        .aspectRatio(contentMode: .fit)
+                                        .frame(maxHeight: 300)
+                                        .cornerRadius(12)
+                                        .padding(.horizontal)
+                                }
+                                #else
+                                if let image = NSImage(data: firstPhoto.imageData) {
+                                    Image(nsImage: image)
+                                        .resizable()
+                                        .aspectRatio(contentMode: .fit)
+                                        .frame(maxHeight: 300)
+                                        .cornerRadius(12)
+                                        .padding(.horizontal)
+                                }
+                                #endif
+                            }
                         }
-                        #else
-                        if let image = ImageManager.shared.loadImage(from: poi.imagePath) {
-                            Image(nsImage: image)
-                                .resizable()
-                                .aspectRatio(contentMode: .fit)
-                                .frame(maxHeight: 300)
-                                .cornerRadius(12)
-                                .padding(.horizontal)
-                        }
-                        #endif
                     }
                     
                     // Map Preview
@@ -118,6 +130,10 @@ struct POIDetailView: View {
             }
             .sheet(isPresented: $showingAddAnnotation) {
                 AddAnnotationView(poi: poi)
+            }
+            .onAppear {
+                print("POIDetailView: Displaying POI \(poi.id)")
+                print("POIDetailView: hasPhoto = \(poi.hasPhoto), photoCount = \(poi.photos.count)")
             }
         }
     }
@@ -377,5 +393,6 @@ struct AddAnnotationView: View {
         longitude: -122.4194,
         category: "Infrastructure"
     ))
-    .modelContainer(for: [POI.self, Annotation.self], inMemory: true)
+    .modelContainer(for: [Project.self, POI.self, Photo.self, Annotation.self], inMemory: true)
 }
+

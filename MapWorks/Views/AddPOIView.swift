@@ -199,10 +199,50 @@ struct AddPOIView: View {
         
         // Save image if captured
         if let image = capturedImage {
-            let result = ImageManager.shared.saveImage(image, for: poi.id)
-            poi.imagePath = result.imagePath
-            poi.thumbnailPath = result.thumbnailPath
-            poi.hasPhoto = result.imagePath != nil
+            print("AddPOIView: Image captured, creating Photo for POI \(poi.id)")
+            #if os(iOS)
+            if let imageData = image.jpegData(compressionQuality: 0.8) {
+                // Create thumbnail
+                let thumbnail = createThumbnail(from: image, size: CGSize(width: 150, height: 150))
+                if let thumbnailData = thumbnail.jpegData(compressionQuality: 0.7) {
+                    let photo = Photo(
+                        title: "Photo for \(poi.title)",
+                        description: "Captured during POI creation",
+                        imageData: imageData,
+                        thumbnailData: thumbnailData
+                    )
+                    photo.project = project
+                    photo.pois.append(poi)
+                    poi.photos.append(photo)
+                    modelContext.insert(photo)
+                    print("AddPOIView: Successfully created Photo - Total photos: \(poi.photos.count)")
+                }
+            }
+            #else
+            if let tiffData = image.tiffRepresentation,
+               let bitmapRep = NSBitmapImageRep(data: tiffData),
+               let imageData = bitmapRep.representation(using: .jpeg, properties: [.compressionFactor: 0.8]) {
+                // Create thumbnail
+                let thumbnail = createThumbnail(from: image, size: CGSize(width: 150, height: 150))
+                if let thumbnailTiff = thumbnail.tiffRepresentation,
+                   let thumbnailBitmapRep = NSBitmapImageRep(data: thumbnailTiff),
+                   let thumbnailData = thumbnailBitmapRep.representation(using: .jpeg, properties: [.compressionFactor: 0.7]) {
+                    let photo = Photo(
+                        title: "Photo for \(poi.title)",
+                        description: "Captured during POI creation",
+                        imageData: imageData,
+                        thumbnailData: thumbnailData
+                    )
+                    photo.project = project
+                    photo.pois.append(poi)
+                    poi.photos.append(photo)
+                    modelContext.insert(photo)
+                    print("AddPOIView: Successfully created Photo - Total photos: \(poi.photos.count)")
+                }
+            }
+            #endif
+        } else {
+            print("AddPOIView: No image captured")
         }
         
         modelContext.insert(poi)
@@ -216,6 +256,26 @@ struct AddPOIView: View {
             print("Failed to save POI: \(error)")
         }
     }
+    
+    #if os(iOS)
+    private func createThumbnail(from image: UIImage, size: CGSize) -> UIImage {
+        let renderer = UIGraphicsImageRenderer(size: size)
+        return renderer.image { _ in
+            image.draw(in: CGRect(origin: .zero, size: size))
+        }
+    }
+    #else
+    private func createThumbnail(from image: NSImage, size: CGSize) -> NSImage {
+        let thumbnail = NSImage(size: size)
+        thumbnail.lockFocus()
+        image.draw(in: NSRect(origin: .zero, size: size),
+                  from: NSRect(origin: .zero, size: image.size),
+                  operation: .sourceOver,
+                  fraction: 1.0)
+        thumbnail.unlockFocus()
+        return thumbnail
+    }
+    #endif
 }
 
 struct POIInformationSection: View {
