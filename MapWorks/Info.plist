@@ -2,16 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>MKDirectionsApplicationSupportedModes</key>
+	<array/>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>
 		<string>location</string>
 	</array>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>MapWorks needs your location to help you add POIs at your current position</string>
-	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>MapWorks needs your location to track your position and help with field work</string>
-	<key>NSLocationAlwaysUsageDescription</key>
-	<string>MapWorks needs your location to track your position during field work</string>
 </dict>
 </plist>
