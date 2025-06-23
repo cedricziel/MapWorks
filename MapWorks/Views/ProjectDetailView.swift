@@ -8,6 +8,7 @@
 import SwiftUI
 import SwiftData
 import MapKit
+import Combine
 
 struct ProjectDetailView: View {
     @Bindable var project: Project
@@ -58,218 +59,32 @@ struct MapView: View {
     let project: Project
     @Binding var selectedPOI: POI?
     @Binding var selectedTab: Int
+    @Environment(\.modelContext) private var modelContext
     @State private var locationManager = LocationManager()
     @State private var showingLocationAlert = false
     @State private var hasRequestedLocation = false
     @State private var mapType: MKMapType = .standard
     @State private var showingMapTypeMenu = false
     @State private var hasInitializedMapCenter = false
+    @State private var hasLoadedSavedState = false
     @State private var showingQuickPOIOptions = false
     @State private var quickPOICoordinate: CLLocationCoordinate2D?
     @State private var showingQuickPOISheet = false
     @State private var shouldCapturePhoto = false
     @State private var selectedMapPOI: POI?
     @State private var showingPOIPopup = false
+    @State private var saveTask: Task<Void, Never>?
     
     var body: some View {
         ZStack {
-            Map(coordinateRegion: $locationManager.region, 
-                interactionModes: .all,
-                showsUserLocation: true,
-                userTrackingMode: .none,
-                annotationItems: project.pois) { poi in
-                MapAnnotation(coordinate: poi.coordinate) {
-                    POIMapAnnotation(poi: poi, isSelected: selectedPOI?.id == poi.id)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            selectedMapPOI = poi
-                            showingPOIPopup = true
-                        }
-                }
-            }
-            .mapStyle(mapStyleForMapType(mapType))
-            #if os(macOS)
-            .contextMenu(ContextMenu(menuItems: {
-                Button("Add POI Here") {
-                    showMapContextMenu()
-                }
-            }))
-            #endif
-            .onAppear {
-                // Request location permission only once
-                if !hasRequestedLocation {
-                    locationManager.requestLocationPermission()
-                    hasRequestedLocation = true
-                }
-                
-                // Start location updates if authorized
-                #if os(macOS)
-                if locationManager.authorizationStatus == .authorizedAlways {
-                    locationManager.startUpdatingLocation()
-                }
-                #else
-                if locationManager.authorizationStatus == .authorizedAlways || 
-                   locationManager.authorizationStatus == .authorizedWhenInUse {
-                    locationManager.startUpdatingLocation()
-                }
-                #endif
-                
-                // Initialize map center
-                initializeMapCenter()
-            }
-            .onChange(of: selectedTab) { _, newTab in
-                // When switching to map tab (0), center on user location if available
-                if newTab == 0 {
-                    centerMapOnUserLocationIfAvailable()
-                }
-            }
-            .onChange(of: locationManager.userLocation) { _, newLocation in
-                // When we get the user location for the first time, center the map
-                if let location = newLocation, !hasInitializedMapCenter {
-                    locationManager.region.center = location
-                    hasInitializedMapCenter = true
-                }
-            }
-            .onDisappear {
-                locationManager.stopUpdatingLocation()
-            }
-            
-            // Control buttons overlay
-            VStack {
-                HStack {
-                    // Quick POI button (left side)
-                    VStack {
-                        Button(action: {
-                            handleQuickPOITap()
-                        }) {
-                            Image(systemName: "plus.circle.fill")
-                                .font(.system(size: 20))
-                                .foregroundStyle(.white)
-                                .frame(width: 44, height: 44)
-                                .background(Color.green)
-                                .clipShape(Circle())
-                                .shadow(radius: 4)
-                        }
-                        .buttonStyle(.plain)
-                        .help("Add POI at current location")
-                        
-                        Spacer()
-                    }
-                    .padding(.leading)
-                    
-                    Spacer()
-                    
-                    // Map controls (right side)
-                    VStack(spacing: 8) {
-                        // Zoom controls
-                        VStack(spacing: 4) {
-                            Button(action: {
-                                zoomIn()
-                            }) {
-                                Image(systemName: "plus")
-                                    .font(.system(size: 16, weight: .medium))
-                                    .foregroundStyle(.white)
-                                    .frame(width: 44, height: 32)
-                                    .background(Color.black.opacity(0.7))
-                                    .clipShape(UnevenRoundedRectangle(topLeadingRadius: 8, topTrailingRadius: 8))
-                                    .shadow(radius: 4)
-                            }
-                            .buttonStyle(.plain)
-                            .help("Zoom in")
-                            
-                            Button(action: {
-                                zoomOut()
-                            }) {
-                                Image(systemName: "minus")
-                                    .font(.system(size: 16, weight: .medium))
-                                    .foregroundStyle(.white)
-                                    .frame(width: 44, height: 32)
-                                    .background(Color.black.opacity(0.7))
-                                    .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 8, bottomTrailingRadius: 8))
-                                    .shadow(radius: 4)
-                            }
-                            .buttonStyle(.plain)
-                            .help("Zoom out")
-                        }
-                        
-                        // Map type selection button
-                        Button(action: {
-                            showingMapTypeMenu.toggle()
-                        }) {
-                            Image(systemName: "map")
-                                .font(.system(size: 20))
-                                .foregroundStyle(.white)
-                                .frame(width: 44, height: 44)
-                                .background(Color.gray)
-                                .clipShape(Circle())
-                                .shadow(radius: 4)
-                        }
-                        .buttonStyle(.plain)
-                        .confirmationDialog("Map Type", isPresented: $showingMapTypeMenu, titleVisibility: .visible) {
-                            Button("Standard") { mapType = .standard }
-                            Button("Satellite") { mapType = .satellite }
-                            Button("Hybrid") { mapType = .hybrid }
-                            Button("Cancel", role: .cancel) { }
-                        }
-                        
-                        // Location button
-                        Button(action: {
-                            if locationManager.authorizationStatus == .denied || 
-                               locationManager.authorizationStatus == .restricted {
-                                showingLocationAlert = true
-                            } else if locationManager.authorizationStatus == .notDetermined {
-                                locationManager.requestLocationPermission()
-                            } else {
-                                locationManager.centerMapOnUserLocation()
-                            }
-                        }) {
-                            Image(systemName: "location.fill")
-                                .font(.system(size: 20))
-                                .foregroundStyle(.white)
-                                .frame(width: 44, height: 44)
-                                .background(Color.blue)
-                                .clipShape(Circle())
-                                .shadow(radius: 4)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                    .padding(.trailing)
-                }
-                Spacer()
-            }
-            
-            // POI Popup Overlay
-            if showingPOIPopup, let poi = selectedMapPOI {
-                Color.black.opacity(0.3)
-                    .ignoresSafeArea()
-                    .onTapGesture {
-                        showingPOIPopup = false
-                        selectedMapPOI = nil
-                    }
-                
-                POIPopupView(poi: poi) {
-                    showingPOIPopup = false
-                    selectedMapPOI = nil
-                } onViewDetails: {
-                    showingPOIPopup = false
-                    selectedPOI = poi
-                    selectedMapPOI = nil
-                }
-            }
+            mapView
+            controlsOverlay
+            poiPopupOverlay
         }
         .alert("Location Access Required", isPresented: $showingLocationAlert) {
             Button("Cancel", role: .cancel) { }
             Button("Open Settings") {
-                #if os(macOS)
-                if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocationServices") {
-                    NSWorkspace.shared.open(url)
-                }
-                #else
-                if let url = URL(string: UIApplication.openSettingsURLString) {
-                    UIApplication.shared.open(url)
-                }
-                #endif
+                openLocationSettings()
             }
         } message: {
             Text("Please enable location services in Settings to see your current location on the map.")
@@ -301,6 +116,194 @@ struct MapView: View {
                 }
             }
         }
+    }
+    
+    private var mapView: some View {
+        Map(coordinateRegion: $locationManager.region, 
+            interactionModes: .all,
+            showsUserLocation: true,
+            userTrackingMode: .none,
+            annotationItems: project.pois) { poi in
+            MapAnnotation(coordinate: poi.coordinate) {
+                POIMapAnnotation(poi: poi, isSelected: selectedPOI?.id == poi.id)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        selectedMapPOI = poi
+                        showingPOIPopup = true
+                    }
+            }
+        }
+        .mapStyle(mapStyleForMapType(mapType))
+        #if os(macOS)
+        .contextMenu(ContextMenu(menuItems: {
+            Button("Add POI Here") {
+                showMapContextMenu()
+            }
+        }))
+        #endif
+        .onAppear {
+            setupMapView()
+        }
+        .onChange(of: selectedTab) { _, newTab in
+            if newTab == 0 {
+                centerMapOnUserLocationIfAvailable()
+            }
+        }
+        .onChange(of: locationManager.userLocation) { _, newLocation in
+            handleUserLocationUpdate(newLocation)
+        }
+        .onChange(of: locationManager.region.center.latitude) { _, _ in
+            saveMapStateDebounced(region: locationManager.region, mapType: mapType)
+        }
+        .onChange(of: locationManager.region.center.longitude) { _, _ in
+            saveMapStateDebounced(region: locationManager.region, mapType: mapType)
+        }
+        .onChange(of: locationManager.region.span.latitudeDelta) { _, _ in
+            saveMapStateDebounced(region: locationManager.region, mapType: mapType)
+        }
+        .onChange(of: locationManager.region.span.longitudeDelta) { _, _ in
+            saveMapStateDebounced(region: locationManager.region, mapType: mapType)
+        }
+        .onChange(of: mapType) { _, newMapType in
+            saveMapStateDebounced(region: locationManager.region, mapType: newMapType)
+        }
+        .onDisappear {
+            locationManager.stopUpdatingLocation()
+        }
+    }
+    
+    private var controlsOverlay: some View {
+        VStack {
+            HStack {
+                // Quick POI button (left side)
+                VStack {
+                    Button(action: {
+                        handleQuickPOITap()
+                    }) {
+                        Image(systemName: "plus.circle.fill")
+                            .font(.system(size: 20))
+                            .foregroundStyle(.white)
+                            .frame(width: 44, height: 44)
+                            .background(Color.green)
+                            .clipShape(Circle())
+                            .shadow(radius: 4)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Add POI at current location")
+                    
+                    Spacer()
+                }
+                .padding(.leading)
+                
+                Spacer()
+                
+                // Map controls (right side)
+                VStack(spacing: 8) {
+                    zoomControls
+                    mapTypeButton
+                    locationButton
+                }
+                .padding(.trailing)
+            }
+            Spacer()
+        }
+    }
+    
+    @ViewBuilder
+    private var poiPopupOverlay: some View {
+        if showingPOIPopup, let poi = selectedMapPOI {
+            Color.black.opacity(0.3)
+                .ignoresSafeArea()
+                .onTapGesture {
+                    showingPOIPopup = false
+                    selectedMapPOI = nil
+                }
+            
+            POIPopupView(poi: poi) {
+                showingPOIPopup = false
+                selectedMapPOI = nil
+            } onViewDetails: {
+                showingPOIPopup = false
+                selectedPOI = poi
+                selectedMapPOI = nil
+            }
+        }
+    }
+    
+    private var zoomControls: some View {
+        VStack(spacing: 4) {
+            Button(action: {
+                zoomIn()
+            }) {
+                Image(systemName: "plus")
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundStyle(.white)
+                    .frame(width: 44, height: 32)
+                    .background(Color.black.opacity(0.7))
+                    .clipShape(UnevenRoundedRectangle(topLeadingRadius: 8, topTrailingRadius: 8))
+                    .shadow(radius: 4)
+            }
+            .buttonStyle(.plain)
+            .help("Zoom in")
+            
+            Button(action: {
+                zoomOut()
+            }) {
+                Image(systemName: "minus")
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundStyle(.white)
+                    .frame(width: 44, height: 32)
+                    .background(Color.black.opacity(0.7))
+                    .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 8, bottomTrailingRadius: 8))
+                    .shadow(radius: 4)
+            }
+            .buttonStyle(.plain)
+            .help("Zoom out")
+        }
+    }
+    
+    private var mapTypeButton: some View {
+        Button(action: {
+            showingMapTypeMenu.toggle()
+        }) {
+            Image(systemName: "map")
+                .font(.system(size: 20))
+                .foregroundStyle(.white)
+                .frame(width: 44, height: 44)
+                .background(Color.gray)
+                .clipShape(Circle())
+                .shadow(radius: 4)
+        }
+        .buttonStyle(.plain)
+        .confirmationDialog("Map Type", isPresented: $showingMapTypeMenu, titleVisibility: .visible) {
+            Button("Standard") { mapType = .standard }
+            Button("Satellite") { mapType = .satellite }
+            Button("Hybrid") { mapType = .hybrid }
+            Button("Cancel", role: .cancel) { }
+        }
+    }
+    
+    private var locationButton: some View {
+        Button(action: {
+            if locationManager.authorizationStatus == .denied || 
+               locationManager.authorizationStatus == .restricted {
+                showingLocationAlert = true
+            } else if locationManager.authorizationStatus == .notDetermined {
+                locationManager.requestLocationPermission()
+            } else {
+                locationManager.centerMapOnUserLocation()
+            }
+        }) {
+            Image(systemName: "location.fill")
+                .font(.system(size: 20))
+                .foregroundStyle(.white)
+                .frame(width: 44, height: 44)
+                .background(Color.blue)
+                .clipShape(Circle())
+                .shadow(radius: 4)
+        }
+        .buttonStyle(.plain)
     }
     
     private func mapStyleForMapType(_ type: MKMapType) -> MapStyle {
@@ -372,6 +375,92 @@ struct MapView: View {
             center: locationManager.region.center,
             span: newSpan
         )
+    }
+    
+    private func setupMapView() {
+        // Load saved map state first
+        if !hasLoadedSavedState {
+            loadSavedMapState()
+            hasLoadedSavedState = true
+        }
+        
+        // Request location permission only once
+        if !hasRequestedLocation {
+            locationManager.requestLocationPermission()
+            hasRequestedLocation = true
+        }
+        
+        // Start location updates if authorized
+        #if os(macOS)
+        if locationManager.authorizationStatus == .authorizedAlways {
+            locationManager.startUpdatingLocation()
+        }
+        #else
+        if locationManager.authorizationStatus == .authorizedAlways || 
+           locationManager.authorizationStatus == .authorizedWhenInUse {
+            locationManager.startUpdatingLocation()
+        }
+        #endif
+        
+        // Initialize map center only if no saved state
+        if project.savedMapRegion == nil {
+            initializeMapCenter()
+        }
+    }
+    
+    private func handleUserLocationUpdate(_ newLocation: CLLocationCoordinate2D?) {
+        // When we get the user location for the first time, center the map
+        if let location = newLocation, !hasInitializedMapCenter && project.savedMapRegion == nil {
+            locationManager.region.center = location
+            hasInitializedMapCenter = true
+        }
+    }
+    
+    private func openLocationSettings() {
+        #if os(macOS)
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocationServices") {
+            NSWorkspace.shared.open(url)
+        }
+        #else
+        if let url = URL(string: UIApplication.openSettingsURLString) {
+            UIApplication.shared.open(url)
+        }
+        #endif
+    }
+    
+    private func loadSavedMapState() {
+        // Load saved map type
+        mapType = project.savedMapType
+        
+        // Load saved map region
+        if let savedRegion = project.savedMapRegion {
+            locationManager.region = savedRegion
+            hasInitializedMapCenter = true
+        }
+    }
+    
+    private func saveMapStateDebounced(region: MKCoordinateRegion, mapType: MKMapType) {
+        // Cancel any existing save task
+        saveTask?.cancel()
+        
+        // Create a new debounced save task
+        saveTask = Task {
+            // Wait for 1 second to debounce rapid changes
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
+            
+            // Check if task was cancelled
+            guard !Task.isCancelled else { return }
+            
+            // Save the map state
+            await MainActor.run {
+                project.saveMapState(region: region, mapType: mapType)
+                do {
+                    try modelContext.save()
+                } catch {
+                    print("Failed to save map state: \(error)")
+                }
+            }
+        }
     }
 }
 

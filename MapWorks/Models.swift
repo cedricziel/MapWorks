@@ -8,6 +8,7 @@
 import Foundation
 import SwiftData
 import CoreLocation
+import MapKit
 
 @Model
 final class Project {
@@ -17,6 +18,13 @@ final class Project {
     var createdAt: Date
     var updatedAt: Date
     var isActive: Bool
+    
+    // Map state persistence
+    var lastMapCenterLatitude: Double?
+    var lastMapCenterLongitude: Double?
+    var lastMapSpanLatitudeDelta: Double?
+    var lastMapSpanLongitudeDelta: Double?
+    var lastMapType: Int? // Store MKMapType.rawValue
     
     @Relationship(deleteRule: .cascade, inverse: \POI.project)
     var pois: [POI]
@@ -34,9 +42,45 @@ final class Project {
         self.createdAt = Date()
         self.updatedAt = Date()
         self.isActive = true
+        self.lastMapCenterLatitude = nil
+        self.lastMapCenterLongitude = nil
+        self.lastMapSpanLatitudeDelta = nil
+        self.lastMapSpanLongitudeDelta = nil
+        self.lastMapType = nil
         self.pois = []
         self.mapSources = []
         self.groups = []
+    }
+    
+    // Map state convenience methods
+    var savedMapRegion: MKCoordinateRegion? {
+        guard let lat = lastMapCenterLatitude,
+              let lon = lastMapCenterLongitude,
+              let latDelta = lastMapSpanLatitudeDelta,
+              let lonDelta = lastMapSpanLongitudeDelta else {
+            return nil
+        }
+        return MKCoordinateRegion(
+            center: CLLocationCoordinate2D(latitude: lat, longitude: lon),
+            span: MKCoordinateSpan(latitudeDelta: latDelta, longitudeDelta: lonDelta)
+        )
+    }
+    
+    var savedMapType: MKMapType {
+        guard let typeRawValue = lastMapType,
+              let mapType = MKMapType(rawValue: UInt(typeRawValue)) else {
+            return .standard
+        }
+        return mapType
+    }
+    
+    func saveMapState(region: MKCoordinateRegion, mapType: MKMapType) {
+        lastMapCenterLatitude = region.center.latitude
+        lastMapCenterLongitude = region.center.longitude
+        lastMapSpanLatitudeDelta = region.span.latitudeDelta
+        lastMapSpanLongitudeDelta = region.span.longitudeDelta
+        lastMapType = Int(mapType.rawValue)
+        updatedAt = Date()
     }
 }
 
