@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-MapWorks is a SwiftUI-based iOS/macOS application using modern Apple frameworks:
+PointForge is a SwiftUI-based iOS/macOS application using modern Apple frameworks:
 - **UI Framework**: SwiftUI (declarative UI)
 - **Data Persistence**: SwiftData (@Model macro-based persistence)
 - **Platform Support**: iOS, iPadOS, macOS, visionOS (multi-platform)
@@ -17,66 +17,66 @@ MapWorks is a SwiftUI-based iOS/macOS application using modern Apple frameworks:
 
 ```bash
 # Build for macOS
-xcodebuild -project MapWorks.xcodeproj -scheme MapWorks -configuration Debug build
+xcodebuild -project PointForge.xcodeproj -scheme PointForge -configuration Debug build
 
 # Build for iOS Simulator
-xcodebuild -project MapWorks.xcodeproj -scheme MapWorks -sdk iphonesimulator -configuration Debug build
+xcodebuild -project PointForge.xcodeproj -scheme PointForge -sdk iphonesimulator -configuration Debug build
 
 # Clean build
-xcodebuild -project MapWorks.xcodeproj -scheme MapWorks clean build
+xcodebuild -project PointForge.xcodeproj -scheme PointForge clean build
 ```
 
 ### Running Tests
 
 ```bash
 # Run all tests
-xcodebuild test -project MapWorks.xcodeproj -scheme MapWorks -destination 'platform=macOS'
+xcodebuild test -project PointForge.xcodeproj -scheme PointForge -destination 'platform=macOS'
 
 # Run unit tests only
-xcodebuild test -project MapWorks.xcodeproj -scheme MapWorks -destination 'platform=macOS' -only-testing:MapWorksTests
+xcodebuild test -project PointForge.xcodeproj -scheme PointForge -destination 'platform=macOS' -only-testing:PointForgeTests
 
 # Run UI tests only
-xcodebuild test -project MapWorks.xcodeproj -scheme MapWorks -destination 'platform=macOS' -only-testing:MapWorksUITests
+xcodebuild test -project PointForge.xcodeproj -scheme PointForge -destination 'platform=macOS' -only-testing:PointForgeUITests
 
 # Run tests on iOS Simulator
-xcodebuild test -project MapWorks.xcodeproj -scheme MapWorks -sdk iphonesimulator -destination 'platform=iOS Simulator,name=iPhone 15'
+xcodebuild test -project PointForge.xcodeproj -scheme PointForge -sdk iphonesimulator -destination 'platform=iOS Simulator,name=iPhone 15'
 
 # Run a specific test
-xcodebuild test -project MapWorks.xcodeproj -scheme MapWorks -only-testing:MapWorksTests/MapWorksTests/testExample
+xcodebuild test -project PointForge.xcodeproj -scheme PointForge -only-testing:PointForgeTests/PointForgeTests/testExample
 ```
 
 ### Running the Application
 
 For development, it's recommended to use Xcode:
 ```bash
-open MapWorks.xcodeproj
+open PointForge.xcodeproj
 ```
 
 For command-line execution:
 ```bash
 # Run on macOS
-xcodebuild -project MapWorks.xcodeproj -scheme MapWorks -configuration Debug -derivedDataPath build
-open build/Build/Products/Debug/MapWorks.app
+xcodebuild -project PointForge.xcodeproj -scheme PointForge -configuration Debug -derivedDataPath build
+open build/Build/Products/Debug/PointForge.app
 
 # Run on iOS Simulator
 xcrun simctl boot "iPhone 15"
-xcodebuild -project MapWorks.xcodeproj -scheme MapWorks -sdk iphonesimulator -configuration Debug -derivedDataPath build
-xcrun simctl install booted build/Build/Products/Debug-iphonesimulator/MapWorks.app
-xcrun simctl launch booted com.cedricziel.MapWorks
+xcodebuild -project PointForge.xcodeproj -scheme PointForge -sdk iphonesimulator -configuration Debug -derivedDataPath build
+xcrun simctl install booted build/Build/Products/Debug-iphonesimulator/PointForge.app
+xcrun simctl launch booted com.cedricziel.PointForge
 ```
 
 ## Code Architecture
 
 ### Project Structure
 ```
-MapWorks/
-├── MapWorks/               # Main application
-│   ├── MapWorksApp.swift   # App entry point with @main
+PointForge/
+├── PointForge/               # Main application
+│   ├── PointForgeApp.swift   # App entry point with @main
 │   ├── ContentView.swift   # Main UI view
 │   ├── Item.swift          # SwiftData model
 │   └── Assets.xcassets/    # Resources
-├── MapWorksTests/          # Unit tests (Swift Testing framework)
-└── MapWorksUITests/        # UI tests (XCTest framework)
+├── PointForgeTests/          # Unit tests (Swift Testing framework)
+└── PointForgeUITests/        # UI tests (XCTest framework)
 ```
 
 ### Key Architectural Patterns
@@ -97,7 +97,7 @@ MapWorks/
 ### App Capabilities
 
 The app is configured with:
-- **CloudKit**: iCloud container for data sync (com.cedricziel.MapWorks)
+- **CloudKit**: iCloud container for data sync (com.cedricziel.PointForge)
 - **Push Notifications**: APS environment configured
 - **Remote Notifications**: UIBackgroundModes configured
 
@@ -126,7 +126,7 @@ The app is configured with:
 
 6. **CloudKit Integration**: The app has CloudKit entitlements but implementation is not yet added. When implementing, ensure proper error handling for network conditions
 
-7. **Test Conventions**: 
+7. **Test Conventions**:
    - Unit tests should use the new `@Test` attribute from Swift Testing
    - UI tests should follow XCTest conventions with proper accessibility identifiers
 
@@ -138,7 +138,7 @@ The app is configured with:
 
 ### Common Issues & Solutions
 
-1. **Duplicate Toolbar Identifier Error**: 
+1. **Duplicate Toolbar Identifier Error**:
    - Issue: `NSToolbar already contains an item with the identifier com.apple.SwiftUI.search`
    - Solution: Replace `.searchable()` with custom search UI when using TabView inside NavigationSplitView
 

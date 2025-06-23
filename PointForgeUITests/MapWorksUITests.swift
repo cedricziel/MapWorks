@@ -1,13 +1,13 @@
 //
-//  MapWorksUITests.swift
-//  MapWorksUITests
+//  PointForgeUITests.swift
+//  PointForgeUITests
 //
 //  Created by Cedric Ziel on 23.06.25.
 //
 
 import XCTest
 
-final class MapWorksUITests: XCTestCase {
+final class PointForgeUITests: XCTestCase {
 
     override func setUpWithError() throws {
         // Put setup code here. This method is called before the invocation of each test method in the class.

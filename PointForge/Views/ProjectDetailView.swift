@@ -1,6 +1,6 @@
 //
 //  ProjectDetailView.swift
-//  MapWorks
+//  PointForge
 //
 //  Created by Cedric Ziel on 23.06.25.
 //
@@ -22,7 +22,7 @@ struct ProjectDetailView: View {
     @State private var mapRegion = MKMapRect.world
     @State private var selectedTab = 0
     @State private var selectedMap: MapLayer?
-    
+
     var body: some View {
         TabView(selection: $selectedTab) {
             ProjectDashboardView(project: project)
@@ -30,19 +30,19 @@ struct ProjectDetailView: View {
                     Label("Dashboard", systemImage: "square.grid.2x2")
                 }
                 .tag(0)
-            
+
             MapView(project: project, selectedPOI: $selectedPOI, selectedTab: $selectedTab, selectedMap: $selectedMap)
                 .tabItem {
                     Label("Map", systemImage: "map")
                 }
                 .tag(1)
-            
+
             POIListView(project: project, selectedPOI: $selectedPOI)
                 .tabItem {
                     Label("POIs", systemImage: "mappin.circle")
                 }
                 .tag(2)
-            
+
             ProjectSettingsView(project: project)
                 .tabItem {
                     Label("Settings", systemImage: "gear")
@@ -86,18 +86,18 @@ struct MapView: View {
     @State private var selectedMapPOI: POI?
     @State private var showingPOIPopup = false
     @State private var saveTask: Task<Void, Never>?
-    
+
     private var currentMap: MapLayer? {
         selectedMap ?? project.defaultMap
     }
-    
+
     private var currentPOIs: [POI] {
         if let map = currentMap {
             return map.pois
         }
         return project.pois // Fallback to all POIs if no map selected
     }
-    
+
     var body: some View {
         ZStack {
             mapView
@@ -141,9 +141,9 @@ struct MapView: View {
             }
         }
     }
-    
+
     private var mapView: some View {
-        Map(coordinateRegion: $locationManager.region, 
+        Map(coordinateRegion: $locationManager.region,
             interactionModes: .all,
             showsUserLocation: true,
             userTrackingMode: .none,
@@ -202,7 +202,7 @@ struct MapView: View {
             locationManager.stopUpdatingLocation()
         }
     }
-    
+
     private var controlsOverlay: some View {
         VStack {
             // Map selector at top
@@ -236,9 +236,9 @@ struct MapView: View {
                         .clipShape(Capsule())
                         .shadow(radius: 2)
                     }
-                    
+
                     Spacer()
-                    
+
                     Text("\(currentPOIs.count) POIs")
                         .font(.caption)
                         .padding(.horizontal, 8)
@@ -250,7 +250,7 @@ struct MapView: View {
                 .padding(.horizontal)
                 .padding(.top)
             }
-            
+
             HStack {
                 // Quick POI button (left side)
                 VStack {
@@ -267,13 +267,13 @@ struct MapView: View {
                     }
                     .buttonStyle(.plain)
                     .help("Add POI at current location")
-                    
+
                     Spacer()
                 }
                 .padding(.leading)
-                
+
                 Spacer()
-                
+
                 // Map controls (right side)
                 VStack(spacing: 8) {
                     zoomControls
@@ -285,7 +285,7 @@ struct MapView: View {
             Spacer()
         }
     }
-    
+
     @ViewBuilder
     private var poiPopupOverlay: some View {
         if showingPOIPopup, let poi = selectedMapPOI {
@@ -295,7 +295,7 @@ struct MapView: View {
                     showingPOIPopup = false
                     selectedMapPOI = nil
                 }
-            
+
             POIPopupView(poi: poi) {
                 showingPOIPopup = false
                 selectedMapPOI = nil
@@ -306,7 +306,7 @@ struct MapView: View {
             }
         }
     }
-    
+
     private var zoomControls: some View {
         VStack(spacing: 4) {
             Button(action: {
@@ -322,7 +322,7 @@ struct MapView: View {
             }
             .buttonStyle(.plain)
             .help("Zoom in")
-            
+
             Button(action: {
                 zoomOut()
             }) {
@@ -338,7 +338,7 @@ struct MapView: View {
             .help("Zoom out")
         }
     }
-    
+
     private var mapTypeButton: some View {
         Button(action: {
             showingMapTypeMenu.toggle()
@@ -359,10 +359,10 @@ struct MapView: View {
             Button("Cancel", role: .cancel) { }
         }
     }
-    
+
     private var locationButton: some View {
         Button(action: {
-            if locationManager.authorizationStatus == .denied || 
+            if locationManager.authorizationStatus == .denied ||
                locationManager.authorizationStatus == .restricted {
                 showingLocationAlert = true
             } else if locationManager.authorizationStatus == .notDetermined {
@@ -381,7 +381,7 @@ struct MapView: View {
         }
         .buttonStyle(.plain)
     }
-    
+
     private func mapStyleForMapType(_ type: MKMapType) -> MapStyle {
         switch type {
         case .standard:
@@ -394,7 +394,7 @@ struct MapView: View {
             return .standard
         }
     }
-    
+
     private func initializeMapCenter() {
         // Priority: User location > First POI > Default location
         if let userLocation = locationManager.userLocation {
@@ -406,13 +406,13 @@ struct MapView: View {
         }
         // If no user location or POIs, keep default location
     }
-    
+
     private func centerMapOnUserLocationIfAvailable() {
         if locationManager.userLocation != nil {
             locationManager.centerMapOnUserLocation()
         }
     }
-    
+
     private func handleQuickPOITap() {
         // Use current user location if available, otherwise use map center
         if let userLocation = locationManager.userLocation {
@@ -422,13 +422,13 @@ struct MapView: View {
         }
         showingQuickPOIOptions = true
     }
-    
+
     private func showMapContextMenu() {
         // For macOS right-click, use map center as the POI location
         quickPOICoordinate = locationManager.region.center
         showingQuickPOIOptions = true
     }
-    
+
     private func zoomIn() {
         let currentSpan = locationManager.region.span
         let newSpan = MKCoordinateSpan(
@@ -440,7 +440,7 @@ struct MapView: View {
             span: newSpan
         )
     }
-    
+
     private func zoomOut() {
         let currentSpan = locationManager.region.span
         let newSpan = MKCoordinateSpan(
@@ -452,38 +452,38 @@ struct MapView: View {
             span: newSpan
         )
     }
-    
+
     private func setupMapView() {
         // Load saved map state first
         if !hasLoadedSavedState {
             loadSavedMapState()
             hasLoadedSavedState = true
         }
-        
+
         // Request location permission only once
         if !hasRequestedLocation {
             locationManager.requestLocationPermission()
             hasRequestedLocation = true
         }
-        
+
         // Start location updates if authorized
         #if os(macOS)
         if locationManager.authorizationStatus == .authorizedAlways {
             locationManager.startUpdatingLocation()
         }
         #else
-        if locationManager.authorizationStatus == .authorizedAlways || 
+        if locationManager.authorizationStatus == .authorizedAlways ||
            locationManager.authorizationStatus == .authorizedWhenInUse {
             locationManager.startUpdatingLocation()
         }
         #endif
-        
+
         // Initialize map center only if no saved state
         if project.savedMapRegion == nil {
             initializeMapCenter()
         }
     }
-    
+
     private func handleUserLocationUpdate(_ newLocation: CLLocationCoordinate2D?) {
         // When we get the user location for the first time, center the map
         if let location = newLocation, !hasInitializedMapCenter && project.savedMapRegion == nil {
@@ -491,7 +491,7 @@ struct MapView: View {
             hasInitializedMapCenter = true
         }
     }
-    
+
     private func openLocationSettings() {
         #if os(macOS)
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocationServices") {
@@ -503,30 +503,30 @@ struct MapView: View {
         }
         #endif
     }
-    
+
     private func loadSavedMapState() {
         // Load saved map type
         mapType = project.savedMapType
-        
+
         // Load saved map region
         if let savedRegion = project.savedMapRegion {
             locationManager.region = savedRegion
             hasInitializedMapCenter = true
         }
     }
-    
+
     private func saveMapStateDebounced(region: MKCoordinateRegion, mapType: MKMapType) {
         // Cancel any existing save task
         saveTask?.cancel()
-        
+
         // Create a new debounced save task
         saveTask = Task {
             // Wait for 1 second to debounce rapid changes
             try? await Task.sleep(nanoseconds: 1_000_000_000)
-            
+
             // Check if task was cancelled
             guard !Task.isCancelled else { return }
-            
+
             // Save the map state
             await MainActor.run {
                 project.saveMapState(region: region, mapType: mapType)
@@ -538,7 +538,7 @@ struct MapView: View {
             }
         }
     }
-    
+
 }
 
 // MARK: - Utility Functions
@@ -567,11 +567,11 @@ struct POIPopupView: View {
     let poi: POI
     let onDismiss: () -> Void
     let onViewDetails: () -> Void
-    
+
     var body: some View {
         VStack(spacing: 0) {
             Spacer()
-            
+
             VStack(alignment: .leading, spacing: 12) {
                 // Header with title and dismiss button
                 HStack {
@@ -579,7 +579,7 @@ struct POIPopupView: View {
                         Text(poi.title)
                             .font(.headline)
                             .foregroundStyle(.primary)
-                        
+
                         Text(poi.category)
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -588,9 +588,9 @@ struct POIPopupView: View {
                             .background(Color.secondary.opacity(0.2))
                             .clipShape(Capsule())
                     }
-                    
+
                     Spacer()
-                    
+
                     Button(action: onDismiss) {
                         Image(systemName: "xmark.circle.fill")
                             .font(.title2)
@@ -598,7 +598,7 @@ struct POIPopupView: View {
                     }
                     .buttonStyle(.plain)
                 }
-                
+
                 // Photo thumbnail
                 if poi.hasPhoto {
                     HStack {
@@ -623,7 +623,7 @@ struct POIPopupView: View {
                             }
                             #endif
                         }
-                        
+
                         if poi.photos.count > 1 {
                             Text("+\(poi.photos.count - 1)")
                                 .font(.caption)
@@ -631,7 +631,7 @@ struct POIPopupView: View {
                         }
                     }
                 }
-                
+
                 // Description
                 if !poi.poiDescription.isEmpty {
                     Text(poi.poiDescription)
@@ -639,14 +639,14 @@ struct POIPopupView: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(3)
                 }
-                
+
                 // Location info
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Location")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .textCase(.uppercase)
-                    
+
                     HStack {
                         Text("Lat: \(poi.latitude, format: .number.precision(.fractionLength(4)))")
                         Text("Long: \(poi.longitude, format: .number.precision(.fractionLength(4)))")
@@ -654,7 +654,7 @@ struct POIPopupView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 }
-                
+
                 // Annotations count
                 if !poi.annotations.isEmpty {
                     HStack {
@@ -665,16 +665,16 @@ struct POIPopupView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
-                
+
                 // Action buttons
                 HStack(spacing: 12) {
                     Button("View Details") {
                         onViewDetails()
                     }
                     .buttonStyle(.borderedProminent)
-                    
+
                     Spacer()
-                    
+
                     Button("Dismiss") {
                         onDismiss()
                     }
@@ -695,7 +695,7 @@ struct POIPopupView: View {
 struct POIMapAnnotation: View {
     let poi: POI
     let isSelected: Bool
-    
+
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
@@ -703,12 +703,12 @@ struct POIMapAnnotation: View {
                     .fill(Color.white)
                     .frame(width: 26, height: 26)
                     .shadow(radius: 2)
-                
+
                 Image(systemName: "mappin.circle.fill")
                     .font(.title2)
                     .foregroundStyle(isSelected ? .blue : .red)
             }
-            
+
             Image(systemName: "arrowtriangle.down.fill")
                 .font(.caption)
                 .foregroundStyle(isSelected ? .blue : .red)
@@ -724,7 +724,7 @@ struct POIListView: View {
     let project: Project
     @Binding var selectedPOI: POI?
     @State private var searchText = ""
-    
+
     var filteredPOIs: [POI] {
         if searchText.isEmpty {
             return project.pois
@@ -736,7 +736,7 @@ struct POIListView: View {
             }
         }
     }
-    
+
     var body: some View {
         VStack {
             HStack {
@@ -753,7 +753,7 @@ struct POIListView: View {
             }
             .padding(.horizontal)
             .padding(.top)
-            
+
             List {
                 ForEach(filteredPOIs) { poi in
                     POIRowView(poi: poi)
@@ -768,32 +768,32 @@ struct POIListView: View {
 
 struct POIRowView: View {
     let poi: POI
-    
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(poi.title)
                 .font(.headline)
-            
+
             if !poi.poiDescription.isEmpty {
                 Text(poi.poiDescription)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
             }
-            
+
             HStack {
                 Label(poi.category, systemImage: "tag")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                
+
                 Spacer()
-                
+
                 if poi.hasPhoto {
                     Label("Photo", systemImage: "photo")
                         .font(.caption)
                         .foregroundStyle(.blue)
                 }
-                
+
                 Label("\(poi.annotations.count)", systemImage: "note.text")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -809,7 +809,7 @@ struct ProjectSettingsView: View {
     @State private var editingDescription = false
     @State private var tempName = ""
     @State private var tempDescription = ""
-    
+
     var body: some View {
         Form {
             Section("Project Information") {
@@ -834,7 +834,7 @@ struct ProjectSettingsView: View {
                         .buttonStyle(.borderless)
                     }
                 }
-                
+
                 VStack(alignment: .leading) {
                     HStack {
                         Text("Description")
@@ -847,7 +847,7 @@ struct ProjectSettingsView: View {
                             .buttonStyle(.borderless)
                         }
                     }
-                    
+
                     if editingDescription {
                         TextEditor(text: $tempDescription)
                             .frame(minHeight: 100)
@@ -862,7 +862,7 @@ struct ProjectSettingsView: View {
                     }
                 }
             }
-            
+
             Section("Statistics") {
                 LabeledContent("POIs", value: "\(project.pois.count)")
                 LabeledContent("Map Sources", value: "\(project.mapSources.count)")
@@ -870,7 +870,7 @@ struct ProjectSettingsView: View {
                 LabeledContent("Created", value: project.createdAt, format: .dateTime)
                 LabeledContent("Updated", value: project.updatedAt, format: .dateTime)
             }
-            
+
             Section("Status") {
                 Toggle("Active", isOn: $project.isActive)
             }
@@ -884,10 +884,10 @@ struct QuickAddPOIView: View {
     let coordinate: CLLocationCoordinate2D
     let shouldCapturePhoto: Bool
     let onDismiss: () -> Void
-    
+
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
-    
+
     @State private var title = ""
     @State private var description = ""
     @State private var category = "General"
@@ -901,9 +901,9 @@ struct QuickAddPOIView: View {
     #if os(iOS)
     @State private var imageSource: UIImagePickerController.SourceType = .camera
     #endif
-    
+
     let categories = ["General", "Infrastructure", "Hazard", "Point of Interest", "Work Site", "Equipment", "Other"]
-    
+
     var body: some View {
         NavigationStack {
             Form {
@@ -911,19 +911,19 @@ struct QuickAddPOIView: View {
                     TextField("Title", text: $title)
                     TextField("Description", text: $description, axis: .vertical)
                         .lineLimit(2...4)
-                    
+
                     Picker("Category", selection: $category) {
                         ForEach(categories, id: \.self) { cat in
                             Text(cat).tag(cat)
                         }
                     }
                 }
-                
+
                 Section("Location") {
                     LabeledContent("Latitude", value: String(format: "%.6f", coordinate.latitude))
                     LabeledContent("Longitude", value: String(format: "%.6f", coordinate.longitude))
                 }
-                
+
                 #if os(iOS)
                 if shouldCapturePhoto {
                     Section("Photo") {
@@ -934,14 +934,14 @@ struct QuickAddPOIView: View {
                                 .frame(maxHeight: 200)
                                 .cornerRadius(8)
                         }
-                        
+
                         HStack {
                             Button("Take Photo") {
                                 imageSource = .camera
                                 showingImagePicker = true
                             }
                             .disabled(!UIImagePickerController.isSourceTypeAvailable(.camera))
-                            
+
                             Button("Choose from Library") {
                                 imageSource = .photoLibrary
                                 showingImagePicker = true
@@ -959,7 +959,7 @@ struct QuickAddPOIView: View {
                                 .frame(maxHeight: 200)
                                 .cornerRadius(8)
                         }
-                        
+
                         Button("Choose Photo") {
                             showMacOSPhotoPicker()
                         }
@@ -978,7 +978,7 @@ struct QuickAddPOIView: View {
                         dismiss()
                     }
                 }
-                
+
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Add") {
                         addQuickPOI()
@@ -1004,7 +1004,7 @@ struct QuickAddPOIView: View {
             #endif
         }
     }
-    
+
     #if os(macOS)
     private func showMacOSPhotoPicker() {
         let panel = NSOpenPanel()
@@ -1014,11 +1014,11 @@ struct QuickAddPOIView: View {
         panel.canChooseFiles = true
         panel.title = "Choose Photo"
         panel.prompt = "Choose"
-        
+
         panel.begin { response in
             if response == .OK {
                 guard let url = panel.url else { return }
-                
+
                 DispatchQueue.main.async {
                     if let nsImage = NSImage(contentsOf: url) {
                         self.capturedImage = nsImage
@@ -1028,7 +1028,7 @@ struct QuickAddPOIView: View {
         }
     }
     #endif
-    
+
     private func addQuickPOI() {
         let poi = POI(
             title: title,
@@ -1037,10 +1037,10 @@ struct QuickAddPOIView: View {
             longitude: coordinate.longitude,
             category: category
         )
-        
+
         poi.project = project
         poi.map = map
-        
+
         // Save image if captured
         if let image = capturedImage {
             print("QuickAddPOIView: Image captured, creating Photo for POI \(poi.id)")
@@ -1088,10 +1088,10 @@ struct QuickAddPOIView: View {
         } else {
             print("QuickAddPOIView: No image captured")
         }
-        
+
         modelContext.insert(poi)
         project.updatedAt = Date()
-        
+
         do {
             try modelContext.save()
             onDismiss()
@@ -1106,36 +1106,36 @@ struct QuickAddPOIView: View {
 struct ImagePicker: UIViewControllerRepresentable {
     let sourceType: UIImagePickerController.SourceType
     let onImagePicked: (UIImage) -> Void
-    
+
     @Environment(\.dismiss) private var dismiss
-    
+
     func makeUIViewController(context: Context) -> UIImagePickerController {
         let picker = UIImagePickerController()
         picker.sourceType = sourceType
         picker.delegate = context.coordinator
         return picker
     }
-    
+
     func updateUIViewController(_ uiViewController: UIImagePickerController, context: Context) {}
-    
+
     func makeCoordinator() -> Coordinator {
         Coordinator(self)
     }
-    
+
     class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
         let parent: ImagePicker
-        
+
         init(_ parent: ImagePicker) {
             self.parent = parent
         }
-        
+
         func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey : Any]) {
             if let image = info[.originalImage] as? UIImage {
                 parent.onImagePicked(image)
             }
             parent.dismiss()
         }
-        
+
         func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
             parent.dismiss()
         }

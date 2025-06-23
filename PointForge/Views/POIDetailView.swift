@@ -1,6 +1,6 @@
 //
 //  POIDetailView.swift
-//  MapWorks
+//  PointForge
 //
 //  Created by Cedric Ziel on 23.06.25.
 //
@@ -22,7 +22,7 @@ struct POIDetailView: View {
     @State private var tempTitle = ""
     @State private var tempDescription = ""
     @State private var tempCategory = ""
-    
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -33,7 +33,7 @@ struct POIDetailView: View {
                             Text("Photos (\(poi.photos.count))")
                                 .font(.headline)
                                 .padding(.horizontal)
-                            
+
                             if let firstPhoto = poi.photos.first {
                                 #if os(iOS)
                                 if let image = UIImage(data: firstPhoto.imageData) {
@@ -57,13 +57,13 @@ struct POIDetailView: View {
                             }
                         }
                     }
-                    
+
                     // Map Preview
                     MapPreview(coordinate: poi.coordinate)
                         .frame(height: 200)
                         .cornerRadius(12)
                         .padding(.horizontal)
-                    
+
                     // POI Information
                     VStack(alignment: .leading, spacing: 12) {
                         if editingInfo {
@@ -79,7 +79,7 @@ struct POIDetailView: View {
                         }
                     }
                     .padding(.horizontal)
-                    
+
                     // Coordinates
                     GroupBox("Coordinates") {
                         HStack {
@@ -90,7 +90,7 @@ struct POIDetailView: View {
                         .font(.system(.body, design: .monospaced))
                     }
                     .padding(.horizontal)
-                    
+
                     // Annotations
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
@@ -101,7 +101,7 @@ struct POIDetailView: View {
                                 Image(systemName: "plus.circle.fill")
                             }
                         }
-                        
+
                         if poi.annotations.isEmpty {
                             Text("No annotations yet")
                                 .foregroundStyle(.secondary)
@@ -137,14 +137,14 @@ struct POIDetailView: View {
             }
         }
     }
-    
+
     private func startEditing() {
         tempTitle = poi.title
         tempDescription = poi.poiDescription
         tempCategory = poi.category
         editingInfo = true
     }
-    
+
     private func saveChanges() {
         poi.title = tempTitle
         poi.poiDescription = tempDescription
@@ -152,7 +152,7 @@ struct POIDetailView: View {
         poi.updatedAt = Date()
         editingInfo = false
     }
-    
+
     private func cancelEditing() {
         editingInfo = false
     }
@@ -161,7 +161,7 @@ struct POIDetailView: View {
 struct MapPreview: View {
     let coordinate: CLLocationCoordinate2D
     @State private var region: MKCoordinateRegion
-    
+
     init(coordinate: CLLocationCoordinate2D) {
         self.coordinate = coordinate
         self._region = State(initialValue: MKCoordinateRegion(
@@ -169,7 +169,7 @@ struct MapPreview: View {
             span: MKCoordinateSpan(latitudeDelta: 0.005, longitudeDelta: 0.005)
         ))
     }
-    
+
     var body: some View {
         Map(coordinateRegion: $region, interactionModes: [], annotationItems: [coordinate]) { coord in
             MapMarker(coordinate: coord, tint: .red)
@@ -180,7 +180,7 @@ struct MapPreview: View {
 struct POIInfoView: View {
     let poi: POI
     let onEdit: () -> Void
-    
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
@@ -190,10 +190,10 @@ struct POIInfoView: View {
                 Button("Edit", action: onEdit)
                     .buttonStyle(.borderless)
             }
-            
+
             Label(poi.category, systemImage: "tag")
                 .foregroundStyle(.secondary)
-            
+
             if !poi.poiDescription.isEmpty {
                 Text(poi.poiDescription)
                     .foregroundStyle(.secondary)
@@ -202,7 +202,7 @@ struct POIInfoView: View {
                     .foregroundStyle(.tertiary)
                     .italic()
             }
-            
+
             HStack {
                 Label("Created by \(poi.createdBy)", systemImage: "person.circle")
                     .font(.caption)
@@ -222,34 +222,34 @@ struct EditPOIInfoView: View {
     @Binding var category: String
     let onSave: () -> Void
     let onCancel: () -> Void
-    
+
     let categories = ["General", "Infrastructure", "Hazard", "Point of Interest", "Work Site", "Equipment", "Other"]
-    
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Edit Information")
                 .font(.headline)
-            
+
             TextField("Title", text: $title)
                 .textFieldStyle(.roundedBorder)
-            
+
             TextField("Description", text: $description, axis: .vertical)
                 .textFieldStyle(.roundedBorder)
                 .lineLimit(2...4)
-            
+
             Picker("Category", selection: $category) {
                 ForEach(categories, id: \.self) { cat in
                     Text(cat).tag(cat)
                 }
             }
             .pickerStyle(.menu)
-            
+
             HStack {
                 Button("Cancel", action: onCancel)
                     .buttonStyle(.bordered)
-                
+
                 Spacer()
-                
+
                 Button("Save", action: onSave)
                     .buttonStyle(.borderedProminent)
                     .disabled(title.isEmpty)
@@ -260,7 +260,7 @@ struct EditPOIInfoView: View {
 
 struct AnnotationView: View {
     let annotation: Annotation
-    
+
     var annotationIcon: String {
         switch annotation.type {
         case .note: return "note.text"
@@ -269,7 +269,7 @@ struct AnnotationView: View {
         case .photo: return "photo"
         }
     }
-    
+
     var annotationColor: Color {
         switch annotation.type {
         case .note: return .blue
@@ -278,32 +278,32 @@ struct AnnotationView: View {
         case .photo: return .purple
         }
     }
-    
+
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: annotationIcon)
                 .foregroundStyle(annotationColor)
                 .font(.title3)
-            
+
             VStack(alignment: .leading, spacing: 4) {
                 Text(annotation.text)
                     .font(.body)
-                
+
                 HStack {
                     Text(annotation.createdBy)
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                    
+
                     Text("•")
                         .font(.caption)
                         .foregroundStyle(.tertiary)
-                    
+
                     Text(annotation.createdAt, style: .relative)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
             }
-            
+
             Spacer()
         }
         .padding()
@@ -320,10 +320,10 @@ struct AddAnnotationView: View {
     let poi: POI
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
-    
+
     @State private var text = ""
     @State private var type: AnnotationType = .note
-    
+
     var body: some View {
         NavigationStack {
             Form {
@@ -334,7 +334,7 @@ struct AddAnnotationView: View {
                                 .tag(annotationType)
                         }
                     }
-                    
+
                     TextField("Text", text: $text, axis: .vertical)
                         .lineLimit(3...6)
                 }
@@ -349,7 +349,7 @@ struct AddAnnotationView: View {
                         dismiss()
                     }
                 }
-                
+
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Add") {
                         addAnnotation()
@@ -359,7 +359,7 @@ struct AddAnnotationView: View {
             }
         }
     }
-    
+
     private func iconForType(_ type: AnnotationType) -> String {
         switch type {
         case .note: return "note.text"
@@ -368,14 +368,14 @@ struct AddAnnotationView: View {
         case .photo: return "photo"
         }
     }
-    
+
     private func addAnnotation() {
         let annotation = Annotation(text: text, type: type)
         annotation.poi = poi
         modelContext.insert(annotation)
-        
+
         poi.updatedAt = Date()
-        
+
         do {
             try modelContext.save()
             dismiss()

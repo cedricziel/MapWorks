@@ -1,6 +1,6 @@
 //
 //  CreateProjectView.swift
-//  MapWorks
+//  PointForge
 //
 //  Created by Cedric Ziel on 23.06.25.
 //
@@ -11,16 +11,16 @@ import SwiftData
 struct CreateProjectView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
-    
+
     @State private var projectName = ""
     @State private var projectDescription = ""
-    
+
     var body: some View {
         NavigationStack {
             Form {
                 Section("Project Information") {
                     TextField("Project Name", text: $projectName)
-                    
+
                     TextField("Description", text: $projectDescription, axis: .vertical)
                         .lineLimit(3...6)
                 }
@@ -35,7 +35,7 @@ struct CreateProjectView: View {
                         dismiss()
                     }
                 }
-                
+
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Create") {
                         createProject()
@@ -45,11 +45,11 @@ struct CreateProjectView: View {
             }
         }
     }
-    
+
     private func createProject() {
         let project = Project(name: projectName, description: projectDescription)
         modelContext.insert(project)
-        
+
         do {
             try modelContext.save()
             dismiss()

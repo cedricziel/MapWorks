@@ -1,6 +1,6 @@
 //
 //  ProjectListView.swift
-//  MapWorks
+//  PointForge
 //
 //  Created by Cedric Ziel on 23.06.25.
 //
@@ -13,7 +13,7 @@ struct ProjectListView: View {
     @Query(sort: \Project.createdAt, order: .reverse) private var projects: [Project]
     @State private var showingCreateProject = false
     @State private var searchText = ""
-    
+
     var filteredProjects: [Project] {
         if searchText.isEmpty {
             return projects
@@ -24,7 +24,7 @@ struct ProjectListView: View {
             }
         }
     }
-    
+
     var body: some View {
         NavigationSplitView {
             List {
@@ -63,7 +63,7 @@ struct ProjectListView: View {
                 .foregroundStyle(.secondary)
         }
     }
-    
+
     private func deleteProjects(offsets: IndexSet) {
         withAnimation {
             for index in offsets {
@@ -75,26 +75,26 @@ struct ProjectListView: View {
 
 struct ProjectRowView: View {
     let project: Project
-    
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(project.name)
                 .font(.headline)
-            
+
             if !project.projectDescription.isEmpty {
                 Text(project.projectDescription)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
             }
-            
+
             HStack {
                 Label("\(project.pois.count)", systemImage: "mappin.circle.fill")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                
+
                 Spacer()
-                
+
                 Text(project.createdAt, style: .date)
                     .font(.caption2)
                     .foregroundStyle(.tertiary)

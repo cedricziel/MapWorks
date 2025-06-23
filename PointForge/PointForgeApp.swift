@@ -1,6 +1,6 @@
 //
-//  MapWorksApp.swift
-//  MapWorks
+//  PointForgeApp.swift
+//  PointForge
 //
 //  Created by Cedric Ziel on 23.06.25.
 //
@@ -9,7 +9,7 @@ import SwiftUI
 import SwiftData
 
 @main
-struct MapWorksApp: App {
+struct PointForgeApp: App {
     var sharedModelContainer: ModelContainer = {
         let schema = Schema([
             Project.self,

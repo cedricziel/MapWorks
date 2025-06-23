@@ -1,7 +1,7 @@
 {
   "images" : [
     {
-      "filename" : "MapWorks Logo.png",
+      "filename" : "MapWorks Logo 13.png",
       "idiom" : "universal",
       "platform" : "ios",
       "size" : "1024x1024"
@@ -13,7 +13,7 @@
           "value" : "dark"
         }
       ],
-      "filename" : "MapWorks Logo 1.png",
+      "filename" : "MapWorks Logo 14.png",
       "idiom" : "universal",
       "platform" : "ios",
       "size" : "1024x1024"
@@ -25,67 +25,67 @@
           "value" : "tinted"
         }
       ],
-      "filename" : "MapWorks Logo 2.png",
+      "filename" : "MapWorks Logo 15.png",
       "idiom" : "universal",
       "platform" : "ios",
       "size" : "1024x1024"
     },
     {
-      "filename" : "MapWorks Logo 3.png",
+      "filename" : "MapWorks Logo 16.png",
       "idiom" : "mac",
       "scale" : "1x",
       "size" : "16x16"
     },
     {
-      "filename" : "MapWorks Logo 4.png",
+      "filename" : "MapWorks Logo 17.png",
       "idiom" : "mac",
       "scale" : "2x",
       "size" : "16x16"
     },
     {
-      "filename" : "MapWorks Logo 5.png",
+      "filename" : "MapWorks Logo 18.png",
       "idiom" : "mac",
       "scale" : "1x",
       "size" : "32x32"
     },
     {
-      "filename" : "MapWorks Logo 6.png",
+      "filename" : "MapWorks Logo 19.png",
       "idiom" : "mac",
       "scale" : "2x",
       "size" : "32x32"
     },
     {
-      "filename" : "MapWorks Logo 10.png",
+      "filename" : "MapWorks Logo 25.png",
       "idiom" : "mac",
       "scale" : "1x",
       "size" : "128x128"
     },
     {
-      "filename" : "MapWorks Logo 9.png",
+      "filename" : "MapWorks Logo 24.png",
       "idiom" : "mac",
       "scale" : "2x",
       "size" : "128x128"
     },
     {
-      "filename" : "MapWorks Logo 8.png",
+      "filename" : "MapWorks Logo 23.png",
       "idiom" : "mac",
       "scale" : "1x",
       "size" : "256x256"
     },
     {
-      "filename" : "MapWorks Logo 7.png",
+      "filename" : "MapWorks Logo 22.png",
       "idiom" : "mac",
       "scale" : "2x",
       "size" : "256x256"
     },
     {
-      "filename" : "MapWorks Logo 11.png",
+      "filename" : "MapWorks Logo 20.png",
       "idiom" : "mac",
       "scale" : "1x",
       "size" : "512x512"
     },
     {
-      "filename" : "MapWorks Logo 12.png",
+      "filename" : "MapWorks Logo 21.png",
       "idiom" : "mac",
       "scale" : "2x",
       "size" : "512x512"

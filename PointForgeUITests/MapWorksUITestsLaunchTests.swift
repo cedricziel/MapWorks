@@ -1,13 +1,13 @@
 //
-//  MapWorksUITestsLaunchTests.swift
-//  MapWorksUITests
+//  PointForgeUITestsLaunchTests.swift
+//  PointForgeUITests
 //
 //  Created by Cedric Ziel on 23.06.25.
 //
 
 import XCTest
 
-final class MapWorksUITestsLaunchTests: XCTestCase {
+final class PointForgeUITestsLaunchTests: XCTestCase {
 
     override class var runsForEachTargetApplicationUIConfiguration: Bool {
         true

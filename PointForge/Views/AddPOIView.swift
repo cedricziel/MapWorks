@@ -1,6 +1,6 @@
 //
 //  AddPOIView.swift
-//  MapWorks
+//  PointForge
 //
 //  Created by Cedric Ziel on 23.06.25.
 //
@@ -19,7 +19,7 @@ struct AddPOIView: View {
     let map: MapLayer? = nil // Default to no specific map for now
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
-    
+
     @State private var title = ""
     @State private var description = ""
     @State private var category = "General"
@@ -36,9 +36,9 @@ struct AddPOIView: View {
     @State private var capturedImage: NSImage?
     #endif
     @State private var showingImagePicker = false
-    
+
     let categories = ["General", "Infrastructure", "Hazard", "Point of Interest", "Work Site", "Equipment", "Other"]
-    
+
     var body: some View {
         NavigationStack {
             Form {
@@ -48,7 +48,7 @@ struct AddPOIView: View {
                     category: $category,
                     categories: categories
                 )
-                
+
                 LocationSection(
                     useCurrentLocation: $useCurrentLocation,
                     latitude: $latitude,
@@ -59,7 +59,7 @@ struct AddPOIView: View {
                     onLocationToggle: handleLocationToggle,
                     onCoordinateChange: updateMapFromTextFields
                 )
-                
+
                 #if os(iOS)
                 PhotoSection(
                     capturedImage: $capturedImage,
@@ -83,7 +83,7 @@ struct AddPOIView: View {
                         dismiss()
                     }
                 }
-                
+
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Add") {
                         addPOI()
@@ -118,10 +118,10 @@ struct AddPOIView: View {
             #endif
         }
     }
-    
+
     private func handleLocationToggle(_ newValue: Bool) {
         if newValue {
-            if locationManager.authorizationStatus == .denied || 
+            if locationManager.authorizationStatus == .denied ||
                locationManager.authorizationStatus == .restricted {
                 useCurrentLocation = false
                 showingLocationDeniedAlert = true
@@ -141,7 +141,7 @@ struct AddPOIView: View {
             locationManager.stopUpdatingLocation()
         }
     }
-    
+
     private func updateMapFromTextFields() {
         guard let lat = Double(latitude),
               let lon = Double(longitude),
@@ -149,12 +149,12 @@ struct AddPOIView: View {
               lon >= -180 && lon <= 180 else {
             return
         }
-        
+
         let coordinate = CLLocationCoordinate2D(latitude: lat, longitude: lon)
         selectedCoordinate = coordinate
         locationManager.region.center = coordinate
     }
-    
+
     private func setupInitialRegion() {
         if let firstPOI = project.pois.first {
             locationManager.region.center = firstPOI.coordinate
@@ -171,7 +171,7 @@ struct AddPOIView: View {
             #endif
         }
     }
-    
+
     private func openLocationSettings() {
         #if os(macOS)
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocationServices") {
@@ -183,11 +183,11 @@ struct AddPOIView: View {
         }
         #endif
     }
-    
+
     private func addPOI() {
         guard let lat = Double(latitude),
               let lon = Double(longitude) else { return }
-        
+
         let poi = POI(
             title: title,
             description: description,
@@ -195,10 +195,10 @@ struct AddPOIView: View {
             longitude: lon,
             category: category
         )
-        
+
         poi.project = project
         poi.map = map ?? project.defaultMap
-        
+
         // Save image if captured
         if let image = capturedImage {
             print("AddPOIView: Image captured, creating Photo for POI \(poi.id)")
@@ -246,11 +246,11 @@ struct AddPOIView: View {
         } else {
             print("AddPOIView: No image captured")
         }
-        
+
         modelContext.insert(poi)
-        
+
         project.updatedAt = Date()
-        
+
         do {
             try modelContext.save()
             dismiss()
@@ -258,7 +258,7 @@ struct AddPOIView: View {
             print("Failed to save POI: \(error)")
         }
     }
-    
+
     #if os(iOS)
     private func createThumbnail(from image: UIImage, size: CGSize) -> UIImage {
         let renderer = UIGraphicsImageRenderer(size: size)
@@ -285,14 +285,14 @@ struct POIInformationSection: View {
     @Binding var description: String
     @Binding var category: String
     let categories: [String]
-    
+
     var body: some View {
         Section("POI Information") {
             TextField("Title", text: $title)
-            
+
             TextField("Description", text: $description, axis: .vertical)
                 .lineLimit(2...4)
-            
+
             Picker("Category", selection: $category) {
                 ForEach(categories, id: \.self) { cat in
                     Text(cat).tag(cat)
@@ -312,21 +312,21 @@ struct LocationSection: View {
     let onLocationToggle: (Bool) -> Void
     let onCoordinateChange: () -> Void
     @State private var mapType: MKMapType = .standard
-    
+
     private var region: Binding<MKCoordinateRegion> {
         Binding(
             get: { locationManager.region },
             set: { locationManager.region = $0 }
         )
     }
-    
+
     var body: some View {
         Section("Location") {
             Toggle("Use Current Location", isOn: $useCurrentLocation)
                 .onChange(of: useCurrentLocation) { _, newValue in
                     onLocationToggle(newValue)
                 }
-            
+
             HStack {
                 TextField("Latitude", text: $latitude)
                     .textFieldStyle(.roundedBorder)
@@ -337,7 +337,7 @@ struct LocationSection: View {
                     .onChange(of: latitude) { _, _ in
                         onCoordinateChange()
                     }
-                
+
                 TextField("Longitude", text: $longitude)
                     .textFieldStyle(.roundedBorder)
                     .disabled(useCurrentLocation)
@@ -348,7 +348,7 @@ struct LocationSection: View {
                         onCoordinateChange()
                     }
             }
-            
+
             VStack(spacing: 8) {
                 HStack {
                     Text("Map Preview")
@@ -361,8 +361,8 @@ struct LocationSection: View {
                     }
                     .pickerStyle(.menu)
                 }
-                
-                Map(coordinateRegion: region, 
+
+                Map(coordinateRegion: region,
                     showsUserLocation: true,
                     annotationItems: selectedCoordinate.map { [$0] } ?? []) { coord in
                     MapPin(coordinate: coord, tint: .red)
@@ -373,7 +373,7 @@ struct LocationSection: View {
             }
         }
     }
-    
+
     private func mapStyleForMapType(_ type: MKMapType) -> MapStyle {
         switch type {
         case .standard:
@@ -408,7 +408,7 @@ struct PhotoSection: View {
     @Binding var capturedImage: NSImage?
     #endif
     @Binding var showingImagePicker: Bool
-    
+
     #if os(iOS)
     init(capturedImage: Binding<UIImage?>, showingImagePicker: Binding<Bool>, imageSource: Binding<UIImagePickerController.SourceType>) {
         self._capturedImage = capturedImage
@@ -421,7 +421,7 @@ struct PhotoSection: View {
         self._showingImagePicker = showingImagePicker
     }
     #endif
-    
+
     var body: some View {
         Section("Photo") {
             if let image = capturedImage {
@@ -439,7 +439,7 @@ struct PhotoSection: View {
                     .cornerRadius(8)
                 #endif
             }
-            
+
             #if os(iOS)
             HStack {
                 Button("Take Photo") {
@@ -447,7 +447,7 @@ struct PhotoSection: View {
                     showingImagePicker = true
                 }
                 .disabled(!UIImagePickerController.isSourceTypeAvailable(.camera))
-                
+
                 Button("Choose from Library") {
                     imageSource = .photoLibrary
                     showingImagePicker = true
@@ -458,7 +458,7 @@ struct PhotoSection: View {
                 showMacOSPhotoPicker()
             }
             #endif
-            
+
             if capturedImage != nil {
                 Button("Remove Photo") {
                     capturedImage = nil
@@ -467,7 +467,7 @@ struct PhotoSection: View {
             }
         }
     }
-    
+
     #if os(macOS)
     private func showMacOSPhotoPicker() {
         let panel = NSOpenPanel()
@@ -477,11 +477,11 @@ struct PhotoSection: View {
         panel.canChooseFiles = true
         panel.title = "Choose Photo"
         panel.prompt = "Choose"
-        
+
         panel.begin { response in
             if response == .OK {
                 guard let url = panel.url else { return }
-                
+
                 DispatchQueue.main.async {
                     if let nsImage = NSImage(contentsOf: url) {
                         self.capturedImage = nsImage
@@ -497,36 +497,36 @@ struct PhotoSection: View {
 struct ImagePicker: UIViewControllerRepresentable {
     let sourceType: UIImagePickerController.SourceType
     let onImagePicked: (UIImage) -> Void
-    
+
     @Environment(\.dismiss) private var dismiss
-    
+
     func makeUIViewController(context: Context) -> UIImagePickerController {
         let picker = UIImagePickerController()
         picker.sourceType = sourceType
         picker.delegate = context.coordinator
         return picker
     }
-    
+
     func updateUIViewController(_ uiViewController: UIImagePickerController, context: Context) {}
-    
+
     func makeCoordinator() -> Coordinator {
         Coordinator(self)
     }
-    
+
     class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
         let parent: ImagePicker
-        
+
         init(_ parent: ImagePicker) {
             self.parent = parent
         }
-        
+
         func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey : Any]) {
             if let image = info[.originalImage] as? UIImage {
                 parent.onImagePicked(image)
             }
             parent.dismiss()
         }
-        
+
         func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
             parent.dismiss()
         }

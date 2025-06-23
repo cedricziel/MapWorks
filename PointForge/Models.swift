@@ -1,6 +1,6 @@
 //
 //  Models.swift
-//  MapWorks
+//  PointForge
 //
 //  Created by Cedric Ziel on 23.06.25.
 //
@@ -18,29 +18,29 @@ final class Project {
     var createdAt: Date
     var updatedAt: Date
     var isActive: Bool
-    
+
     // Map state persistence
     var lastMapCenterLatitude: Double?
     var lastMapCenterLongitude: Double?
     var lastMapSpanLatitudeDelta: Double?
     var lastMapSpanLongitudeDelta: Double?
     var lastMapType: Int? // Store MKMapType.rawValue
-    
+
     @Relationship(deleteRule: .cascade, inverse: \POI.project)
     var pois: [POI]
-    
+
     @Relationship(deleteRule: .cascade, inverse: \Photo.project)
     var photos: [Photo]
-    
+
     @Relationship(deleteRule: .cascade, inverse: \MapLayer.project)
     var maps: [MapLayer]
-    
+
     @Relationship(inverse: \MapSource.projects)
     var mapSources: [MapSource]
-    
+
     @Relationship(inverse: \Group.projects)
     var groups: [Group]
-    
+
     init(name: String, description: String = "") {
         self.id = UUID()
         self.name = name
@@ -59,7 +59,7 @@ final class Project {
         self.mapSources = []
         self.groups = []
     }
-    
+
     // Map state convenience methods
     var savedMapRegion: MKCoordinateRegion? {
         guard let lat = lastMapCenterLatitude,
@@ -73,7 +73,7 @@ final class Project {
             span: MKCoordinateSpan(latitudeDelta: latDelta, longitudeDelta: lonDelta)
         )
     }
-    
+
     var savedMapType: MKMapType {
         guard let typeRawValue = lastMapType,
               let mapType = MKMapType(rawValue: UInt(typeRawValue)) else {
@@ -81,7 +81,7 @@ final class Project {
         }
         return mapType
     }
-    
+
     func saveMapState(region: MKCoordinateRegion, mapType: MKMapType) {
         lastMapCenterLatitude = region.center.latitude
         lastMapCenterLongitude = region.center.longitude
@@ -90,7 +90,7 @@ final class Project {
         lastMapType = Int(mapType.rawValue)
         updatedAt = Date()
     }
-    
+
     var defaultMap: MapLayer? {
         return maps.first { $0.isDefault } ?? maps.first
     }
@@ -107,21 +107,21 @@ final class POI {
     var createdAt: Date
     var updatedAt: Date
     var createdBy: String
-    
+
     // Photo relationships
     @Relationship(deleteRule: .nullify, inverse: \Photo.pois)
     var photos: [Photo] = []
-    
+
     var hasPhoto: Bool {
         !photos.isEmpty
     }
-    
+
     var project: Project?
     var map: MapLayer?
-    
+
     @Relationship(deleteRule: .cascade, inverse: \Annotation.poi)
     var annotations: [Annotation]
-    
+
     init(title: String, description: String = "", latitude: Double, longitude: Double, category: String = "General") {
         self.id = UUID()
         self.title = title
@@ -135,7 +135,7 @@ final class POI {
         self.photos = []
         self.annotations = []
     }
-    
+
     var coordinate: CLLocationCoordinate2D {
         CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
     }
@@ -151,15 +151,15 @@ final class Photo {
     var createdBy: String
     var location: String?
     var tags: [String] = []
-    
+
     // Image data (CloudKit compatible)
     @Attribute(.externalStorage) var imageData: Data
     var thumbnailData: Data
-    
+
     // Relationships
     var project: Project?
     var pois: [POI] = []
-    
+
     init(title: String = "", description: String = "", imageData: Data, thumbnailData: Data) {
         self.id = UUID()
         self.title = title
@@ -181,9 +181,9 @@ final class Annotation {
     var type: AnnotationType
     var createdAt: Date
     var createdBy: String
-    
+
     var poi: POI?
-    
+
     init(text: String, type: AnnotationType = .note) {
         self.id = UUID()
         self.text = text
@@ -209,9 +209,9 @@ final class MapSource {
     var attribution: String
     var isActive: Bool
     var createdAt: Date
-    
+
     var projects: [Project]
-    
+
     init(name: String, type: MapSourceType, url: String? = nil, attribution: String = "") {
         self.id = UUID()
         self.name = name
@@ -240,12 +240,12 @@ final class Group {
     var groupDescription: String
     var createdAt: Date
     var isActive: Bool
-    
+
     var projects: [Project]
-    
+
     @Relationship(inverse: \User.groups)
     var members: [User]
-    
+
     init(name: String, description: String = "") {
         self.id = UUID()
         self.name = name
@@ -265,9 +265,9 @@ final class User {
     var role: UserRole
     var createdAt: Date
     var lastActiveAt: Date
-    
+
     var groups: [Group]
-    
+
     init(name: String, email: String, role: UserRole = .member) {
         self.id = UUID()
         self.name = name
@@ -295,26 +295,26 @@ final class MapLayer {
     var updatedAt: Date
     var isActive: Bool
     var isDefault: Bool
-    
+
     // Map state persistence (per map)
     var lastMapCenterLatitude: Double?
     var lastMapCenterLongitude: Double?
     var lastMapSpanLatitudeDelta: Double?
     var lastMapSpanLongitudeDelta: Double?
     var lastMapType: Int? // Store MKMapType.rawValue
-    
+
     // Map settings
     var showUserLocation: Bool
     var showTraffic: Bool
     var showPointsOfInterest: Bool
     var mapStyle: String // "standard", "satellite", "hybrid"
-    
+
     // Relationships
     var project: Project?
-    
+
     @Relationship(deleteRule: .nullify, inverse: \POI.map)
     var pois: [POI] = []
-    
+
     init(name: String, description: String = "", isDefault: Bool = false) {
         self.id = UUID()
         self.name = name
@@ -334,7 +334,7 @@ final class MapLayer {
         self.mapStyle = "standard"
         self.pois = []
     }
-    
+
     // Map state convenience methods
     var savedMapRegion: MKCoordinateRegion? {
         guard let lat = lastMapCenterLatitude,
@@ -348,7 +348,7 @@ final class MapLayer {
             span: MKCoordinateSpan(latitudeDelta: latDelta, longitudeDelta: lonDelta)
         )
     }
-    
+
     var savedMapType: MKMapType {
         guard let typeRawValue = lastMapType,
               let mapType = MKMapType(rawValue: UInt(typeRawValue)) else {
@@ -356,7 +356,7 @@ final class MapLayer {
         }
         return mapType
     }
-    
+
     func saveMapState(region: MKCoordinateRegion, mapType: MKMapType) {
         lastMapCenterLatitude = region.center.latitude
         lastMapCenterLongitude = region.center.longitude
