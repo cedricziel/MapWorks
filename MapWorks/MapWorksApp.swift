@@ -12,7 +12,12 @@ import SwiftData
 struct MapWorksApp: App {
     var sharedModelContainer: ModelContainer = {
         let schema = Schema([
-            Item.self,
+            Project.self,
+            POI.self,
+            Annotation.self,
+            MapSource.self,
+            Group.self,
+            User.self,
         ])
         let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
 

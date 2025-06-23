@@ -1,0 +1,275 @@
+//
+//  AddPOIView.swift
+//  MapWorks
+//
+//  Created by Cedric Ziel on 23.06.25.
+//
+
+import SwiftUI
+import SwiftData
+import MapKit
+import CoreLocation
+
+struct AddPOIView: View {
+    let project: Project
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
+    
+    @State private var title = ""
+    @State private var description = ""
+    @State private var category = "General"
+    @State private var latitude = ""
+    @State private var longitude = ""
+    @State private var useCurrentLocation = false
+    @State private var locationManager = LocationManager()
+    @State private var selectedCoordinate: CLLocationCoordinate2D?
+    @State private var showingLocationDeniedAlert = false
+    
+    let categories = ["General", "Infrastructure", "Hazard", "Point of Interest", "Work Site", "Equipment", "Other"]
+    
+    var body: some View {
+        NavigationStack {
+            Form {
+                POIInformationSection(
+                    title: $title,
+                    description: $description,
+                    category: $category,
+                    categories: categories
+                )
+                
+                LocationSection(
+                    useCurrentLocation: $useCurrentLocation,
+                    latitude: $latitude,
+                    longitude: $longitude,
+                    locationManager: locationManager,
+                    selectedCoordinate: $selectedCoordinate,
+                    showingLocationDeniedAlert: $showingLocationDeniedAlert,
+                    onLocationToggle: handleLocationToggle,
+                    onCoordinateChange: updateMapFromTextFields
+                )
+            }
+            .navigationTitle("New POI")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") {
+                        dismiss()
+                    }
+                }
+                
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Add") {
+                        addPOI()
+                    }
+                    .disabled(title.isEmpty || latitude.isEmpty || longitude.isEmpty)
+                }
+            }
+            .alert("Location Access Required", isPresented: $showingLocationDeniedAlert) {
+                Button("Cancel", role: .cancel) { }
+                Button("Open Settings") {
+                    openLocationSettings()
+                }
+            } message: {
+                Text("Please enable location services in Settings to use your current location.")
+            }
+            .onAppear {
+                setupInitialRegion()
+            }
+            .onChange(of: locationManager.userLocation) { _, newLocation in
+                if useCurrentLocation, let location = newLocation {
+                    latitude = String(format: "%.6f", location.latitude)
+                    longitude = String(format: "%.6f", location.longitude)
+                    selectedCoordinate = location
+                }
+            }
+        }
+    }
+    
+    private func handleLocationToggle(_ newValue: Bool) {
+        if newValue {
+            if locationManager.authorizationStatus == .denied || 
+               locationManager.authorizationStatus == .restricted {
+                useCurrentLocation = false
+                showingLocationDeniedAlert = true
+            } else if locationManager.authorizationStatus == .notDetermined {
+                locationManager.requestLocationPermission()
+                locationManager.startUpdatingLocation()
+            } else {
+                locationManager.startUpdatingLocation()
+                if let location = locationManager.userLocation {
+                    latitude = String(format: "%.6f", location.latitude)
+                    longitude = String(format: "%.6f", location.longitude)
+                    selectedCoordinate = location
+                    locationManager.centerMapOnUserLocation()
+                }
+            }
+        } else {
+            locationManager.stopUpdatingLocation()
+        }
+    }
+    
+    private func updateMapFromTextFields() {
+        guard let lat = Double(latitude),
+              let lon = Double(longitude),
+              lat >= -90 && lat <= 90,
+              lon >= -180 && lon <= 180 else {
+            return
+        }
+        
+        let coordinate = CLLocationCoordinate2D(latitude: lat, longitude: lon)
+        selectedCoordinate = coordinate
+        locationManager.region.center = coordinate
+    }
+    
+    private func setupInitialRegion() {
+        if let firstPOI = project.pois.first {
+            locationManager.region.center = firstPOI.coordinate
+        } else {
+            #if os(macOS)
+            if locationManager.authorizationStatus == .authorizedAlways {
+                locationManager.startUpdatingLocation()
+            }
+            #else
+            if locationManager.authorizationStatus == .authorizedAlways ||
+               locationManager.authorizationStatus == .authorizedWhenInUse {
+                locationManager.startUpdatingLocation()
+            }
+            #endif
+        }
+    }
+    
+    private func openLocationSettings() {
+        #if os(macOS)
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocationServices") {
+            NSWorkspace.shared.open(url)
+        }
+        #else
+        if let url = URL(string: UIApplication.openSettingsURLString) {
+            UIApplication.shared.open(url)
+        }
+        #endif
+    }
+    
+    private func addPOI() {
+        guard let lat = Double(latitude),
+              let lon = Double(longitude) else { return }
+        
+        let poi = POI(
+            title: title,
+            description: description,
+            latitude: lat,
+            longitude: lon,
+            category: category
+        )
+        
+        poi.project = project
+        modelContext.insert(poi)
+        
+        project.updatedAt = Date()
+        
+        do {
+            try modelContext.save()
+            dismiss()
+        } catch {
+            print("Failed to save POI: \(error)")
+        }
+    }
+}
+
+struct POIInformationSection: View {
+    @Binding var title: String
+    @Binding var description: String
+    @Binding var category: String
+    let categories: [String]
+    
+    var body: some View {
+        Section("POI Information") {
+            TextField("Title", text: $title)
+            
+            TextField("Description", text: $description, axis: .vertical)
+                .lineLimit(2...4)
+            
+            Picker("Category", selection: $category) {
+                ForEach(categories, id: \.self) { cat in
+                    Text(cat).tag(cat)
+                }
+            }
+        }
+    }
+}
+
+struct LocationSection: View {
+    @Binding var useCurrentLocation: Bool
+    @Binding var latitude: String
+    @Binding var longitude: String
+    let locationManager: LocationManager
+    @Binding var selectedCoordinate: CLLocationCoordinate2D?
+    @Binding var showingLocationDeniedAlert: Bool
+    let onLocationToggle: (Bool) -> Void
+    let onCoordinateChange: () -> Void
+    
+    private var region: Binding<MKCoordinateRegion> {
+        Binding(
+            get: { locationManager.region },
+            set: { locationManager.region = $0 }
+        )
+    }
+    
+    var body: some View {
+        Section("Location") {
+            Toggle("Use Current Location", isOn: $useCurrentLocation)
+                .onChange(of: useCurrentLocation) { _, newValue in
+                    onLocationToggle(newValue)
+                }
+            
+            HStack {
+                TextField("Latitude", text: $latitude)
+                    .textFieldStyle(.roundedBorder)
+                    .disabled(useCurrentLocation)
+                    #if os(iOS)
+                    .keyboardType(.decimalPad)
+                    #endif
+                    .onChange(of: latitude) { _, _ in
+                        onCoordinateChange()
+                    }
+                
+                TextField("Longitude", text: $longitude)
+                    .textFieldStyle(.roundedBorder)
+                    .disabled(useCurrentLocation)
+                    #if os(iOS)
+                    .keyboardType(.decimalPad)
+                    #endif
+                    .onChange(of: longitude) { _, _ in
+                        onCoordinateChange()
+                    }
+            }
+            
+            Map(coordinateRegion: region, 
+                showsUserLocation: true,
+                annotationItems: selectedCoordinate.map { [$0] } ?? []) { coord in
+                MapPin(coordinate: coord, tint: .red)
+            }
+            .frame(height: 200)
+            .cornerRadius(8)
+        }
+    }
+}
+
+extension CLLocationCoordinate2D: @retroactive Identifiable {
+    public var id: String {
+        "\(latitude),\(longitude)"
+    }
+}
+
+extension CLLocationCoordinate2D: @retroactive Equatable {
+    public static func == (lhs: CLLocationCoordinate2D, rhs: CLLocationCoordinate2D) -> Bool {
+        return lhs.latitude == rhs.latitude && lhs.longitude == rhs.longitude
+    }
+}
+
+#Preview {
+    AddPOIView(project: Project(name: "Sample Project"))
+        .modelContainer(for: [Project.self, POI.self], inMemory: true)
+}
