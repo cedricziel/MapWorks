@@ -24,28 +24,28 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		E1372D0C2E094F8400484454 /* MapWorks.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MapWorks.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		E1372D1D2E094F8600484454 /* MapWorksTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MapWorksTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		E1372D272E094F8600484454 /* MapWorksUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MapWorksUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		E1372D0C2E094F8400484454 /* PointForge.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PointForge.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		E1372D1D2E094F8600484454 /* PointForgeTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PointForgeTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		E1372D272E094F8600484454 /* PointForgeUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PointForgeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		E1372D2F2E094F8600484454 /* Exceptions for "MapWorks" folder in "MapWorks" target */ = {
+		E1372D2F2E094F8600484454 /* Exceptions for "PointForge" folder in "PointForge" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
 			);
-			target = E1372D0B2E094F8400484454 /* MapWorks */;
+			target = E1372D0B2E094F8400484454 /* PointForge */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		E1372D0E2E094F8400484454 /* MapWorks */ = {
+		E1372D0E2E094F8400484454 /* PointForge */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				E1372D2F2E094F8600484454 /* Exceptions for "MapWorks" folder in "MapWorks" target */,
+				E1372D2F2E094F8600484454 /* Exceptions for "PointForge" folder in "PointForge" target */,
 			);
-			path = MapWorks;
+			path = PointForge;
 			sourceTree = "<group>";
 		};
 		E1372D202E094F8600484454 /* MapWorksTests */ = {
@@ -88,7 +88,7 @@
 		E1372D032E094F8400484454 = {
 			isa = PBXGroup;
 			children = (
-				E1372D0E2E094F8400484454 /* MapWorks */,
+				E1372D0E2E094F8400484454 /* PointForge */,
 				E1372D202E094F8600484454 /* MapWorksTests */,
 				E1372D2A2E094F8600484454 /* MapWorksUITests */,
 				E1372D0D2E094F8400484454 /* Products */,
@@ -98,9 +98,9 @@
 		E1372D0D2E094F8400484454 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				E1372D0C2E094F8400484454 /* MapWorks.app */,
-				E1372D1D2E094F8600484454 /* MapWorksTests.xctest */,
-				E1372D272E094F8600484454 /* MapWorksUITests.xctest */,
+				E1372D0C2E094F8400484454 /* PointForge.app */,
+				E1372D1D2E094F8600484454 /* PointForgeTests.xctest */,
+				E1372D272E094F8600484454 /* PointForgeUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -108,9 +108,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		E1372D0B2E094F8400484454 /* MapWorks */ = {
+		E1372D0B2E094F8400484454 /* PointForge */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = E1372D302E094F8600484454 /* Build configuration list for PBXNativeTarget "MapWorks" */;
+			buildConfigurationList = E1372D302E094F8600484454 /* Build configuration list for PBXNativeTarget "PointForge" */;
 			buildPhases = (
 				E1372D082E094F8400484454 /* Sources */,
 				E1372D092E094F8400484454 /* Frameworks */,
@@ -121,18 +121,18 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				E1372D0E2E094F8400484454 /* MapWorks */,
+				E1372D0E2E094F8400484454 /* PointForge */,
 			);
-			name = MapWorks;
+			name = PointForge;
 			packageProductDependencies = (
 			);
 			productName = MapWorks;
-			productReference = E1372D0C2E094F8400484454 /* MapWorks.app */;
+			productReference = E1372D0C2E094F8400484454 /* PointForge.app */;
 			productType = "com.apple.product-type.application";
 		};
-		E1372D1C2E094F8600484454 /* MapWorksTests */ = {
+		E1372D1C2E094F8600484454 /* PointForgeTests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = E1372D352E094F8600484454 /* Build configuration list for PBXNativeTarget "MapWorksTests" */;
+			buildConfigurationList = E1372D352E094F8600484454 /* Build configuration list for PBXNativeTarget "PointForgeTests" */;
 			buildPhases = (
 				E1372D192E094F8600484454 /* Sources */,
 				E1372D1A2E094F8600484454 /* Frameworks */,
@@ -146,16 +146,16 @@
 			fileSystemSynchronizedGroups = (
 				E1372D202E094F8600484454 /* MapWorksTests */,
 			);
-			name = MapWorksTests;
+			name = PointForgeTests;
 			packageProductDependencies = (
 			);
 			productName = MapWorksTests;
-			productReference = E1372D1D2E094F8600484454 /* MapWorksTests.xctest */;
+			productReference = E1372D1D2E094F8600484454 /* PointForgeTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
-		E1372D262E094F8600484454 /* MapWorksUITests */ = {
+		E1372D262E094F8600484454 /* PointForgeUITests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = E1372D382E094F8600484454 /* Build configuration list for PBXNativeTarget "MapWorksUITests" */;
+			buildConfigurationList = E1372D382E094F8600484454 /* Build configuration list for PBXNativeTarget "PointForgeUITests" */;
 			buildPhases = (
 				E1372D232E094F8600484454 /* Sources */,
 				E1372D242E094F8600484454 /* Frameworks */,
@@ -169,11 +169,11 @@
 			fileSystemSynchronizedGroups = (
 				E1372D2A2E094F8600484454 /* MapWorksUITests */,
 			);
-			name = MapWorksUITests;
+			name = PointForgeUITests;
 			packageProductDependencies = (
 			);
 			productName = MapWorksUITests;
-			productReference = E1372D272E094F8600484454 /* MapWorksUITests.xctest */;
+			productReference = E1372D272E094F8600484454 /* PointForgeUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 /* End PBXNativeTarget section */
@@ -199,7 +199,7 @@
 					};
 				};
 			};
-			buildConfigurationList = E1372D072E094F8400484454 /* Build configuration list for PBXProject "MapWorks" */;
+			buildConfigurationList = E1372D072E094F8400484454 /* Build configuration list for PBXProject "PointForge" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -213,9 +213,9 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				E1372D0B2E094F8400484454 /* MapWorks */,
-				E1372D1C2E094F8600484454 /* MapWorksTests */,
-				E1372D262E094F8600484454 /* MapWorksUITests */,
+				E1372D0B2E094F8400484454 /* PointForge */,
+				E1372D1C2E094F8600484454 /* PointForgeTests */,
+				E1372D262E094F8600484454 /* PointForgeUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -271,12 +271,12 @@
 /* Begin PBXTargetDependency section */
 		E1372D1F2E094F8600484454 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = E1372D0B2E094F8400484454 /* MapWorks */;
+			target = E1372D0B2E094F8400484454 /* PointForge */;
 			targetProxy = E1372D1E2E094F8600484454 /* PBXContainerItemProxy */;
 		};
 		E1372D292E094F8600484454 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = E1372D0B2E094F8400484454 /* MapWorks */;
+			target = E1372D0B2E094F8400484454 /* PointForge */;
 			targetProxy = E1372D282E094F8600484454 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
@@ -542,7 +542,7 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2,7";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MapWorks.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/MapWorks";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PointForge.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/PointForge";
 				XROS_DEPLOYMENT_TARGET = 26.0;
 			};
 			name = Debug;
@@ -567,7 +567,7 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2,7";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MapWorks.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/MapWorks";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PointForge.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/PointForge";
 				XROS_DEPLOYMENT_TARGET = 26.0;
 			};
 			name = Release;
@@ -623,7 +623,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		E1372D072E094F8400484454 /* Build configuration list for PBXProject "MapWorks" */ = {
+		E1372D072E094F8400484454 /* Build configuration list for PBXProject "PointForge" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				E1372D332E094F8600484454 /* Debug */,
@@ -632,7 +632,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		E1372D302E094F8600484454 /* Build configuration list for PBXNativeTarget "MapWorks" */ = {
+		E1372D302E094F8600484454 /* Build configuration list for PBXNativeTarget "PointForge" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				E1372D312E094F8600484454 /* Debug */,
@@ -641,7 +641,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		E1372D352E094F8600484454 /* Build configuration list for PBXNativeTarget "MapWorksTests" */ = {
+		E1372D352E094F8600484454 /* Build configuration list for PBXNativeTarget "PointForgeTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				E1372D362E094F8600484454 /* Debug */,
@@ -650,7 +650,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		E1372D382E094F8600484454 /* Build configuration list for PBXNativeTarget "MapWorksUITests" */ = {
+		E1372D382E094F8600484454 /* Build configuration list for PBXNativeTarget "PointForgeUITests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				E1372D392E094F8600484454 /* Debug */,
