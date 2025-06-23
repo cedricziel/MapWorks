@@ -9,6 +9,10 @@ import SwiftUI
 import SwiftData
 import MapKit
 import Combine
+#if os(macOS)
+import AppKit
+import UniformTypeIdentifiers
+#endif
 
 struct ProjectDetailView: View {
     @Bindable var project: Project
@@ -822,8 +826,7 @@ struct QuickAddPOIView: View {
                         }
                         
                         Button("Choose Photo") {
-                            // macOS photo picker implementation would go here
-                            print("macOS photo picker not implemented yet")
+                            showMacOSPhotoPicker()
                         }
                     }
                 }
@@ -866,6 +869,30 @@ struct QuickAddPOIView: View {
             #endif
         }
     }
+    
+    #if os(macOS)
+    private func showMacOSPhotoPicker() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.image]
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        panel.canChooseFiles = true
+        panel.title = "Choose Photo"
+        panel.prompt = "Choose"
+        
+        panel.begin { response in
+            if response == .OK {
+                guard let url = panel.url else { return }
+                
+                DispatchQueue.main.async {
+                    if let nsImage = NSImage(contentsOf: url) {
+                        self.capturedImage = nsImage
+                    }
+                }
+            }
+        }
+    }
+    #endif
     
     private func addQuickPOI() {
         let poi = POI(
