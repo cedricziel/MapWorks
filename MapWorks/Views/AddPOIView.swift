@@ -16,6 +16,7 @@ import UniformTypeIdentifiers
 
 struct AddPOIView: View {
     let project: Project
+    let map: MapLayer? = nil // Default to no specific map for now
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     
@@ -196,6 +197,7 @@ struct AddPOIView: View {
         )
         
         poi.project = project
+        poi.map = map ?? project.defaultMap
         
         // Save image if captured
         if let image = capturedImage {

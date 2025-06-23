@@ -32,6 +32,9 @@ final class Project {
     @Relationship(deleteRule: .cascade, inverse: \Photo.project)
     var photos: [Photo]
     
+    @Relationship(deleteRule: .cascade, inverse: \MapLayer.project)
+    var maps: [MapLayer]
+    
     @Relationship(inverse: \MapSource.projects)
     var mapSources: [MapSource]
     
@@ -52,6 +55,7 @@ final class Project {
         self.lastMapType = nil
         self.pois = []
         self.photos = []
+        self.maps = []
         self.mapSources = []
         self.groups = []
     }
@@ -86,6 +90,10 @@ final class Project {
         lastMapType = Int(mapType.rawValue)
         updatedAt = Date()
     }
+    
+    var defaultMap: MapLayer? {
+        return maps.first { $0.isDefault } ?? maps.first
+    }
 }
 
 @Model
@@ -109,6 +117,7 @@ final class POI {
     }
     
     var project: Project?
+    var map: MapLayer?
     
     @Relationship(deleteRule: .cascade, inverse: \Annotation.poi)
     var annotations: [Annotation]
@@ -275,4 +284,85 @@ enum UserRole: String, Codable, CaseIterable {
     case manager = "Manager"
     case member = "Member"
     case viewer = "Viewer"
+}
+
+@Model
+final class MapLayer {
+    var id: UUID
+    var name: String
+    var mapDescription: String
+    var createdAt: Date
+    var updatedAt: Date
+    var isActive: Bool
+    var isDefault: Bool
+    
+    // Map state persistence (per map)
+    var lastMapCenterLatitude: Double?
+    var lastMapCenterLongitude: Double?
+    var lastMapSpanLatitudeDelta: Double?
+    var lastMapSpanLongitudeDelta: Double?
+    var lastMapType: Int? // Store MKMapType.rawValue
+    
+    // Map settings
+    var showUserLocation: Bool
+    var showTraffic: Bool
+    var showPointsOfInterest: Bool
+    var mapStyle: String // "standard", "satellite", "hybrid"
+    
+    // Relationships
+    var project: Project?
+    
+    @Relationship(deleteRule: .nullify, inverse: \POI.map)
+    var pois: [POI] = []
+    
+    init(name: String, description: String = "", isDefault: Bool = false) {
+        self.id = UUID()
+        self.name = name
+        self.mapDescription = description
+        self.createdAt = Date()
+        self.updatedAt = Date()
+        self.isActive = true
+        self.isDefault = isDefault
+        self.lastMapCenterLatitude = nil
+        self.lastMapCenterLongitude = nil
+        self.lastMapSpanLatitudeDelta = nil
+        self.lastMapSpanLongitudeDelta = nil
+        self.lastMapType = nil
+        self.showUserLocation = true
+        self.showTraffic = false
+        self.showPointsOfInterest = true
+        self.mapStyle = "standard"
+        self.pois = []
+    }
+    
+    // Map state convenience methods
+    var savedMapRegion: MKCoordinateRegion? {
+        guard let lat = lastMapCenterLatitude,
+              let lon = lastMapCenterLongitude,
+              let latDelta = lastMapSpanLatitudeDelta,
+              let lonDelta = lastMapSpanLongitudeDelta else {
+            return nil
+        }
+        return MKCoordinateRegion(
+            center: CLLocationCoordinate2D(latitude: lat, longitude: lon),
+            span: MKCoordinateSpan(latitudeDelta: latDelta, longitudeDelta: lonDelta)
+        )
+    }
+    
+    var savedMapType: MKMapType {
+        guard let typeRawValue = lastMapType,
+              let mapType = MKMapType(rawValue: UInt(typeRawValue)) else {
+            return .standard
+        }
+        return mapType
+    }
+    
+    func saveMapState(region: MKCoordinateRegion, mapType: MKMapType) {
+        lastMapCenterLatitude = region.center.latitude
+        lastMapCenterLongitude = region.center.longitude
+        lastMapSpanLatitudeDelta = region.span.latitudeDelta
+        lastMapSpanLongitudeDelta = region.span.longitudeDelta
+        lastMapType = Int(mapType.rawValue)
+        updatedAt = Date()
+    }
 }

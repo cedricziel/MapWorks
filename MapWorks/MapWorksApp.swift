@@ -14,7 +14,9 @@ struct MapWorksApp: App {
         let schema = Schema([
             Project.self,
             POI.self,
+            Photo.self,
             Annotation.self,
+            MapLayer.self,
             MapSource.self,
             Group.self,
             User.self,

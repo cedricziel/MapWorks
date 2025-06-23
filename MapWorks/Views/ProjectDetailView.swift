@@ -21,26 +21,33 @@ struct ProjectDetailView: View {
     @State private var selectedPOI: POI?
     @State private var mapRegion = MKMapRect.world
     @State private var selectedTab = 0
+    @State private var selectedMap: MapLayer?
     
     var body: some View {
         TabView(selection: $selectedTab) {
-            MapView(project: project, selectedPOI: $selectedPOI, selectedTab: $selectedTab)
+            ProjectDashboardView(project: project)
+                .tabItem {
+                    Label("Dashboard", systemImage: "square.grid.2x2")
+                }
+                .tag(0)
+            
+            MapView(project: project, selectedPOI: $selectedPOI, selectedTab: $selectedTab, selectedMap: $selectedMap)
                 .tabItem {
                     Label("Map", systemImage: "map")
                 }
-                .tag(0)
+                .tag(1)
             
             POIListView(project: project, selectedPOI: $selectedPOI)
                 .tabItem {
                     Label("POIs", systemImage: "mappin.circle")
                 }
-                .tag(1)
+                .tag(2)
             
             ProjectSettingsView(project: project)
                 .tabItem {
                     Label("Settings", systemImage: "gear")
                 }
-                .tag(2)
+                .tag(3)
         }
         .navigationTitle(project.name)
         .toolbar {
@@ -63,6 +70,7 @@ struct MapView: View {
     let project: Project
     @Binding var selectedPOI: POI?
     @Binding var selectedTab: Int
+    @Binding var selectedMap: MapLayer?
     @Environment(\.modelContext) private var modelContext
     @State private var locationManager = LocationManager()
     @State private var showingLocationAlert = false
@@ -78,6 +86,17 @@ struct MapView: View {
     @State private var selectedMapPOI: POI?
     @State private var showingPOIPopup = false
     @State private var saveTask: Task<Void, Never>?
+    
+    private var currentMap: MapLayer? {
+        selectedMap ?? project.defaultMap
+    }
+    
+    private var currentPOIs: [POI] {
+        if let map = currentMap {
+            return map.pois
+        }
+        return project.pois // Fallback to all POIs if no map selected
+    }
     
     var body: some View {
         ZStack {
@@ -112,6 +131,7 @@ struct MapView: View {
             if let coordinate = quickPOICoordinate {
                 QuickAddPOIView(
                     project: project,
+                    map: currentMap,
                     coordinate: coordinate,
                     shouldCapturePhoto: shouldCapturePhoto
                 ) {
@@ -127,7 +147,7 @@ struct MapView: View {
             interactionModes: .all,
             showsUserLocation: true,
             userTrackingMode: .none,
-            annotationItems: project.pois) { poi in
+            annotationItems: currentPOIs) { poi in
             MapAnnotation(coordinate: poi.coordinate) {
                 POIMapAnnotation(poi: poi, isSelected: selectedPOI?.id == poi.id)
                     .frame(width: 44, height: 44)
@@ -185,6 +205,52 @@ struct MapView: View {
     
     private var controlsOverlay: some View {
         VStack {
+            // Map selector at top
+            if !project.maps.isEmpty {
+                HStack {
+                    Menu {
+                        ForEach(project.maps) { map in
+                            Button(action: {
+                                selectedMap = map
+                            }) {
+                                HStack {
+                                    Text(map.name)
+                                    if map.isDefault {
+                                        Image(systemName: "star.fill")
+                                    }
+                                    if map.id == currentMap?.id {
+                                        Image(systemName: "checkmark")
+                                    }
+                                }
+                            }
+                        }
+                    } label: {
+                        HStack {
+                            Image(systemName: "map")
+                            Text(currentMap?.name ?? "Select Map")
+                            Image(systemName: "chevron.down")
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .background(.regularMaterial)
+                        .clipShape(Capsule())
+                        .shadow(radius: 2)
+                    }
+                    
+                    Spacer()
+                    
+                    Text("\(currentPOIs.count) POIs")
+                        .font(.caption)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(.regularMaterial)
+                        .clipShape(Capsule())
+                        .shadow(radius: 2)
+                }
+                .padding(.horizontal)
+                .padding(.top)
+            }
+            
             HStack {
                 // Quick POI button (left side)
                 VStack {
@@ -814,6 +880,7 @@ struct ProjectSettingsView: View {
 
 struct QuickAddPOIView: View {
     let project: Project
+    let map: MapLayer?
     let coordinate: CLLocationCoordinate2D
     let shouldCapturePhoto: Bool
     let onDismiss: () -> Void
@@ -972,6 +1039,7 @@ struct QuickAddPOIView: View {
         )
         
         poi.project = project
+        poi.map = map
         
         // Save image if captured
         if let image = capturedImage {

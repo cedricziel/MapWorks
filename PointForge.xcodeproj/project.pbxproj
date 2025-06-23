@@ -199,7 +199,7 @@
 					};
 				};
 			};
-			buildConfigurationList = E1372D072E094F8400484454 /* Build configuration list for PBXProject "MapWorks" */;
+			buildConfigurationList = E1372D072E094F8400484454 /* Build configuration list for PBXProject "PointForge" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -623,7 +623,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		E1372D072E094F8400484454 /* Build configuration list for PBXProject "MapWorks" */ = {
+		E1372D072E094F8400484454 /* Build configuration list for PBXProject "PointForge" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				E1372D332E094F8600484454 /* Debug */,
