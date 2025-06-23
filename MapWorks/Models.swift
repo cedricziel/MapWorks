@@ -96,6 +96,11 @@ final class POI {
     var updatedAt: Date
     var createdBy: String
     
+    // Photo storage
+    var imagePath: String?
+    var thumbnailPath: String?
+    var hasPhoto: Bool = false
+    
     var project: Project?
     
     @Relationship(deleteRule: .cascade, inverse: \Annotation.poi)
@@ -111,6 +116,9 @@ final class POI {
         self.createdAt = Date()
         self.updatedAt = Date()
         self.createdBy = "Current User"
+        self.imagePath = nil
+        self.thumbnailPath = nil
+        self.hasPhoto = false
         self.annotations = []
     }
     

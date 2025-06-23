@@ -9,6 +9,10 @@ import SwiftUI
 import SwiftData
 import MapKit
 import CoreLocation
+#if os(macOS)
+import AppKit
+import UniformTypeIdentifiers
+#endif
 
 struct AddPOIView: View {
     let project: Project
@@ -24,6 +28,13 @@ struct AddPOIView: View {
     @State private var locationManager = LocationManager()
     @State private var selectedCoordinate: CLLocationCoordinate2D?
     @State private var showingLocationDeniedAlert = false
+    #if os(iOS)
+    @State private var capturedImage: UIImage?
+    @State private var imageSource: UIImagePickerController.SourceType = .camera
+    #else
+    @State private var capturedImage: NSImage?
+    #endif
+    @State private var showingImagePicker = false
     
     let categories = ["General", "Infrastructure", "Hazard", "Point of Interest", "Work Site", "Equipment", "Other"]
     
@@ -47,6 +58,19 @@ struct AddPOIView: View {
                     onLocationToggle: handleLocationToggle,
                     onCoordinateChange: updateMapFromTextFields
                 )
+                
+                #if os(iOS)
+                PhotoSection(
+                    capturedImage: $capturedImage,
+                    showingImagePicker: $showingImagePicker,
+                    imageSource: $imageSource
+                )
+                #else
+                PhotoSection(
+                    capturedImage: $capturedImage,
+                    showingImagePicker: $showingImagePicker
+                )
+                #endif
             }
             .navigationTitle("New POI")
             #if os(iOS)
@@ -84,6 +108,13 @@ struct AddPOIView: View {
                     selectedCoordinate = location
                 }
             }
+            #if os(iOS)
+            .sheet(isPresented: $showingImagePicker) {
+                ImagePicker(sourceType: imageSource) { image in
+                    capturedImage = image
+                }
+            }
+            #endif
         }
     }
     
@@ -165,6 +196,15 @@ struct AddPOIView: View {
         )
         
         poi.project = project
+        
+        // Save image if captured
+        if let image = capturedImage {
+            let result = ImageManager.shared.saveImage(image, for: poi.id)
+            poi.imagePath = result.imagePath
+            poi.thumbnailPath = result.thumbnailPath
+            poi.hasPhoto = result.imagePath != nil
+        }
+        
         modelContext.insert(poi)
         
         project.updatedAt = Date()
@@ -297,6 +337,140 @@ extension CLLocationCoordinate2D: @retroactive Equatable {
         return lhs.latitude == rhs.latitude && lhs.longitude == rhs.longitude
     }
 }
+
+struct PhotoSection: View {
+    #if os(iOS)
+    @Binding var capturedImage: UIImage?
+    @Binding var imageSource: UIImagePickerController.SourceType
+    #else
+    @Binding var capturedImage: NSImage?
+    #endif
+    @Binding var showingImagePicker: Bool
+    
+    #if os(iOS)
+    init(capturedImage: Binding<UIImage?>, showingImagePicker: Binding<Bool>, imageSource: Binding<UIImagePickerController.SourceType>) {
+        self._capturedImage = capturedImage
+        self._showingImagePicker = showingImagePicker
+        self._imageSource = imageSource
+    }
+    #else
+    init(capturedImage: Binding<NSImage?>, showingImagePicker: Binding<Bool>) {
+        self._capturedImage = capturedImage
+        self._showingImagePicker = showingImagePicker
+    }
+    #endif
+    
+    var body: some View {
+        Section("Photo") {
+            if let image = capturedImage {
+                #if os(iOS)
+                Image(uiImage: image)
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(maxHeight: 200)
+                    .cornerRadius(8)
+                #else
+                Image(nsImage: image)
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(maxHeight: 200)
+                    .cornerRadius(8)
+                #endif
+            }
+            
+            #if os(iOS)
+            HStack {
+                Button("Take Photo") {
+                    imageSource = .camera
+                    showingImagePicker = true
+                }
+                .disabled(!UIImagePickerController.isSourceTypeAvailable(.camera))
+                
+                Button("Choose from Library") {
+                    imageSource = .photoLibrary
+                    showingImagePicker = true
+                }
+            }
+            #else
+            Button("Choose Photo") {
+                showMacOSPhotoPicker()
+            }
+            #endif
+            
+            if capturedImage != nil {
+                Button("Remove Photo") {
+                    capturedImage = nil
+                }
+                .foregroundStyle(.red)
+            }
+        }
+    }
+    
+    #if os(macOS)
+    private func showMacOSPhotoPicker() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.image]
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        panel.canChooseFiles = true
+        panel.title = "Choose Photo"
+        panel.prompt = "Choose"
+        
+        panel.begin { response in
+            if response == .OK {
+                guard let url = panel.url else { return }
+                
+                DispatchQueue.main.async {
+                    if let nsImage = NSImage(contentsOf: url) {
+                        self.capturedImage = nsImage
+                    }
+                }
+            }
+        }
+    }
+    #endif
+}
+
+#if os(iOS)
+struct ImagePicker: UIViewControllerRepresentable {
+    let sourceType: UIImagePickerController.SourceType
+    let onImagePicked: (UIImage) -> Void
+    
+    @Environment(\.dismiss) private var dismiss
+    
+    func makeUIViewController(context: Context) -> UIImagePickerController {
+        let picker = UIImagePickerController()
+        picker.sourceType = sourceType
+        picker.delegate = context.coordinator
+        return picker
+    }
+    
+    func updateUIViewController(_ uiViewController: UIImagePickerController, context: Context) {}
+    
+    func makeCoordinator() -> Coordinator {
+        Coordinator(self)
+    }
+    
+    class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+        let parent: ImagePicker
+        
+        init(_ parent: ImagePicker) {
+            self.parent = parent
+        }
+        
+        func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey : Any]) {
+            if let image = info[.originalImage] as? UIImage {
+                parent.onImagePicked(image)
+            }
+            parent.dismiss()
+        }
+        
+        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
+            parent.dismiss()
+        }
+    }
+}
+#endif
 
 #Preview {
     AddPOIView(project: Project(name: "Sample Project"))

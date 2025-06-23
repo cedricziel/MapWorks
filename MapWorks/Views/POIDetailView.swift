@@ -23,6 +23,29 @@ struct POIDetailView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    // Photo (if available)
+                    if poi.hasPhoto {
+                        #if os(iOS)
+                        if let image = ImageManager.shared.loadImage(from: poi.imagePath) {
+                            Image(uiImage: image)
+                                .resizable()
+                                .aspectRatio(contentMode: .fit)
+                                .frame(maxHeight: 300)
+                                .cornerRadius(12)
+                                .padding(.horizontal)
+                        }
+                        #else
+                        if let image = ImageManager.shared.loadImage(from: poi.imagePath) {
+                            Image(nsImage: image)
+                                .resizable()
+                                .aspectRatio(contentMode: .fit)
+                                .frame(maxHeight: 300)
+                                .cornerRadius(12)
+                                .padding(.horizontal)
+                        }
+                        #endif
+                    }
+                    
                     // Map Preview
                     MapPreview(coordinate: poi.coordinate)
                         .frame(height: 200)

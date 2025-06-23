@@ -504,6 +504,27 @@ struct POIPopupView: View {
                     .buttonStyle(.plain)
                 }
                 
+                // Photo thumbnail
+                if poi.hasPhoto {
+                    #if os(iOS)
+                    if let thumbnail = ImageManager.shared.loadThumbnail(from: poi.thumbnailPath) {
+                        Image(uiImage: thumbnail)
+                            .resizable()
+                            .aspectRatio(contentMode: .fit)
+                            .frame(maxHeight: 80)
+                            .cornerRadius(8)
+                    }
+                    #else
+                    if let thumbnail = ImageManager.shared.loadThumbnail(from: poi.thumbnailPath) {
+                        Image(nsImage: thumbnail)
+                            .resizable()
+                            .aspectRatio(contentMode: .fit)
+                            .frame(maxHeight: 80)
+                            .cornerRadius(8)
+                    }
+                    #endif
+                }
+                
                 // Description
                 if !poi.poiDescription.isEmpty {
                     Text(poi.poiDescription)
@@ -659,6 +680,12 @@ struct POIRowView: View {
                     .foregroundStyle(.secondary)
                 
                 Spacer()
+                
+                if poi.hasPhoto {
+                    Label("Photo", systemImage: "photo")
+                        .font(.caption)
+                        .foregroundStyle(.blue)
+                }
                 
                 Label("\(poi.annotations.count)", systemImage: "note.text")
                     .font(.caption)
@@ -906,10 +933,11 @@ struct QuickAddPOIView: View {
         poi.project = project
         
         // Save image if captured
-        if capturedImage != nil {
-            // In a real implementation, you'd save the image to the file system
-            // and store the path in the POI model
-            print("Image captured for POI: \(title)")
+        if let image = capturedImage {
+            let result = ImageManager.shared.saveImage(image, for: poi.id)
+            poi.imagePath = result.imagePath
+            poi.thumbnailPath = result.thumbnailPath
+            poi.hasPhoto = result.imagePath != nil
         }
         
         modelContext.insert(poi)
