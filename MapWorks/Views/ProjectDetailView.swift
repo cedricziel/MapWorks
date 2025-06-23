@@ -19,7 +19,7 @@ struct ProjectDetailView: View {
     
     var body: some View {
         TabView(selection: $selectedTab) {
-            MapView(project: project, selectedPOI: $selectedPOI)
+            MapView(project: project, selectedPOI: $selectedPOI, selectedTab: $selectedTab)
                 .tabItem {
                     Label("Map", systemImage: "map")
                 }
@@ -57,14 +57,20 @@ struct ProjectDetailView: View {
 struct MapView: View {
     let project: Project
     @Binding var selectedPOI: POI?
+    @Binding var selectedTab: Int
     @State private var locationManager = LocationManager()
     @State private var showingLocationAlert = false
     @State private var hasRequestedLocation = false
+    @State private var mapType: MKMapType = .standard
+    @State private var showingMapTypeMenu = false
+    @State private var hasInitializedMapCenter = false
     
     var body: some View {
         ZStack {
             Map(coordinateRegion: $locationManager.region, 
+                interactionModes: .all,
                 showsUserLocation: true,
+                userTrackingMode: .none,
                 annotationItems: project.pois) { poi in
                 MapAnnotation(coordinate: poi.coordinate) {
                     POIMapAnnotation(poi: poi, isSelected: selectedPOI?.id == poi.id)
@@ -73,6 +79,7 @@ struct MapView: View {
                         }
                 }
             }
+            .mapStyle(mapStyleForMapType(mapType))
             .onAppear {
                 // Request location permission only once
                 if !hasRequestedLocation {
@@ -92,22 +99,52 @@ struct MapView: View {
                 }
                 #endif
                 
-                // Center on first POI if no user location
-                if locationManager.userLocation == nil && project.pois.isEmpty == false {
-                    if let firstPOI = project.pois.first {
-                        locationManager.region.center = firstPOI.coordinate
-                    }
+                // Initialize map center
+                initializeMapCenter()
+            }
+            .onChange(of: selectedTab) { _, newTab in
+                // When switching to map tab (0), center on user location if available
+                if newTab == 0 {
+                    centerMapOnUserLocationIfAvailable()
+                }
+            }
+            .onChange(of: locationManager.userLocation) { _, newLocation in
+                // When we get the user location for the first time, center the map
+                if let location = newLocation, !hasInitializedMapCenter {
+                    locationManager.region.center = location
+                    hasInitializedMapCenter = true
                 }
             }
             .onDisappear {
                 locationManager.stopUpdatingLocation()
             }
             
-            // Location button overlay
+            // Control buttons overlay
             VStack {
                 HStack {
                     Spacer()
                     VStack(spacing: 8) {
+                        // Map type selection button
+                        Button(action: {
+                            showingMapTypeMenu.toggle()
+                        }) {
+                            Image(systemName: "map")
+                                .font(.system(size: 20))
+                                .foregroundStyle(.white)
+                                .frame(width: 44, height: 44)
+                                .background(Color.gray)
+                                .clipShape(Circle())
+                                .shadow(radius: 4)
+                        }
+                        .buttonStyle(.plain)
+                        .confirmationDialog("Map Type", isPresented: $showingMapTypeMenu, titleVisibility: .visible) {
+                            Button("Standard") { mapType = .standard }
+                            Button("Satellite") { mapType = .satellite }
+                            Button("Hybrid") { mapType = .hybrid }
+                            Button("Cancel", role: .cancel) { }
+                        }
+                        
+                        // Location button
                         Button(action: {
                             if locationManager.authorizationStatus == .denied || 
                                locationManager.authorizationStatus == .restricted {
@@ -148,6 +185,37 @@ struct MapView: View {
             }
         } message: {
             Text("Please enable location services in Settings to see your current location on the map.")
+        }
+    }
+    
+    private func mapStyleForMapType(_ type: MKMapType) -> MapStyle {
+        switch type {
+        case .standard:
+            return .standard
+        case .satellite:
+            return .imagery
+        case .hybrid:
+            return .hybrid
+        default:
+            return .standard
+        }
+    }
+    
+    private func initializeMapCenter() {
+        // Priority: User location > First POI > Default location
+        if let userLocation = locationManager.userLocation {
+            locationManager.region.center = userLocation
+            hasInitializedMapCenter = true
+        } else if !project.pois.isEmpty, let firstPOI = project.pois.first {
+            locationManager.region.center = firstPOI.coordinate
+            hasInitializedMapCenter = true
+        }
+        // If no user location or POIs, keep default location
+    }
+    
+    private func centerMapOnUserLocationIfAvailable() {
+        if locationManager.userLocation != nil {
+            locationManager.centerMapOnUserLocation()
         }
     }
 }

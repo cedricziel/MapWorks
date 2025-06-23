@@ -209,6 +209,7 @@ struct LocationSection: View {
     @Binding var showingLocationDeniedAlert: Bool
     let onLocationToggle: (Bool) -> Void
     let onCoordinateChange: () -> Void
+    @State private var mapType: MKMapType = .standard
     
     private var region: Binding<MKCoordinateRegion> {
         Binding(
@@ -246,13 +247,41 @@ struct LocationSection: View {
                     }
             }
             
-            Map(coordinateRegion: region, 
-                showsUserLocation: true,
-                annotationItems: selectedCoordinate.map { [$0] } ?? []) { coord in
-                MapPin(coordinate: coord, tint: .red)
+            VStack(spacing: 8) {
+                HStack {
+                    Text("Map Preview")
+                        .font(.headline)
+                    Spacer()
+                    Picker("Map Type", selection: $mapType) {
+                        Text("Standard").tag(MKMapType.standard)
+                        Text("Satellite").tag(MKMapType.satellite)
+                        Text("Hybrid").tag(MKMapType.hybrid)
+                    }
+                    .pickerStyle(.menu)
+                }
+                
+                Map(coordinateRegion: region, 
+                    showsUserLocation: true,
+                    annotationItems: selectedCoordinate.map { [$0] } ?? []) { coord in
+                    MapPin(coordinate: coord, tint: .red)
+                }
+                .mapStyle(mapStyleForMapType(mapType))
+                .frame(height: 200)
+                .cornerRadius(8)
             }
-            .frame(height: 200)
-            .cornerRadius(8)
+        }
+    }
+    
+    private func mapStyleForMapType(_ type: MKMapType) -> MapStyle {
+        switch type {
+        case .standard:
+            return .standard
+        case .satellite:
+            return .imagery
+        case .hybrid:
+            return .hybrid
+        default:
+            return .standard
         }
     }
 }
